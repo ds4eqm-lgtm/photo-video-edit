@@ -182,7 +182,7 @@ function makeFrameDrawer(plan, opt) {
   const L = opt.look || {}, VS = opt.vs || {}, filt = lookFilter(L), bars = Math.max(L.bars || 0, VS.ti === 'cinema' ? .07 : 0);
   let lastSeg = -1, trStart = 0;
   const PRO = opt.grade || null, pf = PRO && FILTER_OK ? gradeFilter(PRO) : '', allF = [filt, pf].filter(x => x && x !== 'none').join(' ') || 'none';
-  const proFinish = makePro(W, H, PRO);
+  const proFinish = makePro(W, H, PRO), CB = opt.capBig || 1; // 연령대가 높으면 글자를 크게 (지시 33)
   function mediaFrame(s, local, si) {
     cg.fillStyle = '#000'; cg.fillRect(0, 0, W, H);
     if (s.kind === 'video' && PRO) { // 프로 카메라: 장면마다 천천히 밀고 들어가거나 옆으로 흐르기 (손떨림 가장자리도 가려짐)
@@ -199,7 +199,7 @@ function makeFrameDrawer(plan, opt) {
     g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const op = plan.open || 0;
     if (op && t < op) { const cl = OPEN_LEN / 3, cs = plan.openCuts, tp = Math.max(0, t), k = Math.max(0, Math.min(cs.length - 1, Math.floor(tp / cl))); // 색감 맞춤 오프닝 컷 (지시 19·20)
-      drawOpening(g, W, H, cs[k] * cl + Math.min(cl - .001, tp - k * cl), plan.theme); applyLook(g, W, H, L, t, false); drawBars(g, W, H, bars); sg.drawImage(g.canvas, 0, 0); lastSeg = -2; return -1; }
+      drawOpening(g, W, H, cs[k] * cl + Math.min(cl - .001, tp - k * cl), plan.theme, OPEN_LEN, openMedia(plan), opt.title); applyLook(g, W, H, L, t, false); drawBars(g, W, H, bars); sg.drawImage(g.canvas, 0, 0); lastSeg = -2; return -1; }
     if (t < intro) { drawCinemaIntro(g, W, H, t - op, intro - op, opt.title, opt.sub); sg.drawImage(g.canvas, 0, 0); lastSeg = -2; return -1; }
     if (plan.outro && t >= outroAt) { drawCredits(g, W, H, t - outroAt, plan.outro, opt.credits || []); return plan.segs.length; }
     let si = plan.segs.findIndex(s => t >= s.t0 && t < s.t0 + s.dur); if (si < 0) si = t < intro ? 0 : plan.segs.length - 1;
@@ -227,10 +227,10 @@ function makeFrameDrawer(plan, opt) {
       g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(W * .05 + px * 2.6, H * .06, tw + px, px * 1.6); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(opt.title, W * .05 + px * 3.1, H * .06 + px * .8); g.restore(); }
     // 문구
     for (const c of plan.caps) if (t >= c.t0 && t < c.t1) {
-      if (c.kind === 'outro') { const a = clamp((t - c.t0) / .6, 0, 1); g.fillStyle = 'rgba(0,0,0,' + (.5 * a) + ')'; g.fillRect(0, 0, W, H); drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, 1.15, 'center');
-        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .55, 'bottom'); }
-      else { drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, c.kind === 'title' ? 1.3 : 1);
-        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .6, 'bottom'); } }
+      if (c.kind === 'outro') { const a = clamp((t - c.t0) / .6, 0, 1); g.fillStyle = 'rgba(0,0,0,' + (.5 * a) + ')'; g.fillRect(0, 0, W, H); drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, 1.15 * CB, 'center');
+        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .55 * CB, 'bottom'); }
+      else { drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, (c.kind === 'title' ? 1.3 : 1) * CB);
+        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .6 * CB, 'bottom'); } }
     return si;
   };
 }

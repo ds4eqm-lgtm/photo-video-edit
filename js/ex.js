@@ -44,7 +44,7 @@ function exBuild(items, T, size) {
   if (!SHARED.kw.trim()) SHARED.kw = '갓 구운 화덕 피자, 오늘 들어온 생선, 진한 토마토 소스'; if (!SHARED.shop.trim()) SHARED.shop = '샘플 가게';
   let cr; try { buildCaps(plan, items, P); cr = creditLines(P); } finally { SHARED.shop = bk.shop; SHARED.kw = bk.kw; }
   const vs = VSTYLES[+P.vs][1];
-  const draw = makeFrameDrawer(plan, { fit: P.fit, look: LOOKS[+P.lo][1], vs, cap: CAPS[+P.cap][1], grade: exGrade(P), title: SHARED.shop.trim() || '샘플 가게', sub: '미리 보기', credits: cr });
+  const draw = makeFrameDrawer(plan, { fit: P.fit, look: LOOKS[+P.lo][1], vs, cap: CAPS[+P.cap][1], grade: exGrade(P), capBig: ageBig(P), title: SHARED.shop.trim() || '샘플 가게', sub: '미리 보기', credits: cr });
   return { plan, draw, W, H }; }
 /* 캔버스 c에 계속 돌아가는 미리 보기. whole이면 오프닝·엔딩까지 전체, 아니면 본편만 */
 function exLoop(c, B, whole) {
@@ -162,10 +162,24 @@ $$('#opCuts input').forEach((x, i) => x.addEventListener('change', () => { const
 $('#opNone').onclick = () => { S[TAB].open = '0'; saveSet(); opSync(); toast('오프닝 컷을 모두 뺐습니다.'); };
 $('#opAll').onclick = () => { S[TAB].open = '1'; opSave('111'); toast('오프닝 컷 3개를 모두 넣습니다.'); };
 $('#lo').addEventListener('change', () => setTimeout(opSync, 0)); $('#vs').addEventListener('change', () => setTimeout(opSync, 0));
+async function opMedia() { try { const it = await exPhotos(); OPX.media = it.length > 1 ? [it[1], it[0]] : it; } catch (e) { } }
+setInterval(() => { if (OPX.vis) opMedia(); }, 4000); opMedia();
+function opBig(start) { const T = S[TAB], th = openTheme(T.lo), L = LOOKS[+T.lo][1], cuts = [0, 1, 2], kept = String(T.openCuts || '111'), cl = OPEN_LEN / 3;
+  let d = $('#bigv'); if (d) d.remove(); d = document.createElement('div'); d.id = 'bigv'; document.body.appendChild(d);
+  d.innerHTML = '<div class="bvT"><b id="bvL"></b><button type="button" id="bvX">닫기 ✕</button></div><div class="bvM"><canvas id="bvC"></canvas></div><div class="bvB"><button type="button" id="bvP">◀ 앞 컷</button><button type="button" id="bvN">뒤 컷 ▶</button></div>';
+  const c = $('#bvC'), first = (OPX.media && OPX.media[0]) || null, ar = T.ar && T.ar !== 'orig' ? T.ar.split(':').map(Number) : [9, 16]; const H = Math.min(innerHeight - 140, 900), W = Math.round(H * ar[0] / ar[1] / 2) * 2; c.width = Math.min(W, innerWidth - 20); c.height = Math.round(c.width * ar[1] / ar[0]);
+  const g = c.getContext('2d'); let k = Math.max(0, cuts.indexOf(start)); if (k < 0) k = 0; let t0 = performance.now(), raf = 0;
+  const go = dk => { k = (k + dk + cuts.length) % cuts.length; t0 = performance.now(); };
+  $('#bvX').onclick = () => { cancelAnimationFrame(raf); d.remove(); }; $('#bvP').onclick = () => go(-1); $('#bvN').onclick = () => go(1);
+  const loop = () => { if (!document.body.contains(c)) return; const tt = (performance.now() - t0) / 1000; if (tt > cl) t0 = performance.now(); const ci = cuts[k] != null ? cuts[k] : start;
+    $('#bvL').textContent = '오프닝 컷 ' + (ci + 1) + ' (' + OPEN_NAME[th] + ')' + (T.open === '0' || kept[ci] === '0' ? ' · 지금은 빠진 컷' : '');
+    try { drawOpening(g, c.width, c.height, ci * cl + Math.min(cl - .001, (performance.now() - t0) / 1000), th, OPEN_LEN, OPX.media, SHARED.shop.trim() || '샘플 가게'); applyLook(g, c.width, c.height, L, tt, false); } catch (e) { }
+    raf = requestAnimationFrame(loop); }; loop(); }
+$$('#opCuts canvas').forEach((c, i) => { c.title = '눌러서 크게 보기'; c.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); opBig(i); }); });
 (function opAnim() { const cs = $$('#opCuts canvas'), t0 = performance.now(), cl = OPEN_LEN / 3;
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { OPX.vis = es.some(e => e.isIntersecting); }).observe($('#opBox')); else OPX.vis = true;
   const loop = () => { if (OPX.vis && !document.hidden && !(typeof ctl !== 'undefined' && ctl && !ctl.done)) { const T = S[TAB], th = openTheme(T.lo), L = LOOKS[+T.lo][1], t = ((performance.now() - t0) / 1000) % cl;
-      cs.forEach((c, i) => { const g = c.getContext('2d'); try { drawOpening(g, c.width, c.height, i * cl + t, th); applyLook(g, c.width, c.height, L, t, false); } catch (e) { } }); }
+      cs.forEach((c, i) => { const g = c.getContext('2d'); try { drawOpening(g, c.width, c.height, i * cl + t, th, OPEN_LEN, OPX.media, SHARED.shop.trim() || '샘플 가게'); applyLook(g, c.width, c.height, L, t, false); } catch (e) { } }); }
     OPX.raf = requestAnimationFrame(loop); }; loop(); })();
 opSync();
 
@@ -192,3 +206,44 @@ function capAtSync() { const a = String(SHARED.capAt || '111'); $$('#capAt input
 $$('#capAt input').forEach(x => x.addEventListener('change', () => { const a = String(SHARED.capAt || '111').split(''); a[+x.dataset.i] = x.checked ? '1' : '0'; SHARED.capAt = a.join(''); saveSet(); capAtSync(); try { preview(); } catch (e) { }
   if (EX.on) { const n = ['처음', '중간', '마지막'].filter((y, i) => SHARED.capAt[i] !== '0'); exStyle($('#capAt'), '가게 이름·키워드 넣을 곳: ' + (n.join('·') || '넣지 않음'), '가게 이름·키워드가 ' + (n.length ? n.join('·') + '에' : '어디에도 안') + ' 들어간 모습입니다 (본편 처음부터 끝까지 돌아갑니다).', false); } }));
 capAtSync();
+
+/* ===== 손가락을 길게 누르거나 마우스를 올리면 설명 (Ver0.30, 지시 30) =====
+   설명이 있는 체크 칸·단추에 파란 ⓘ 표시도 붙여, 눌러서 바로 볼 수 있게 한다 */
+function tipTitle(b) { return (b.querySelector('span') || b).textContent.trim().replace(/\s+/g, ' ').replace(/ⓘ$/, '').slice(0, 30); }
+function tipBubble(b, x, y) { let d = $('#tipb'); if (!d) { d = document.createElement('div'); d.id = 'tipb'; document.body.appendChild(d); }
+  d.innerHTML = '<b></b><span></span><button type="button" aria-label="닫기">✕</button>'; d.querySelector('b').textContent = tipTitle(b); d.querySelector('span').textContent = b.dataset.tip; d.querySelector('button').onclick = tipHide;
+  d.style.display = 'block'; const r = b.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight; let L = Math.min(innerWidth - w - 8, Math.max(8, (x != null ? x : r.left) - w / 2)), T = r.bottom + 8; if (T + h > innerHeight - 8) T = Math.max(8, r.top - h - 8);
+  d.style.left = L + 'px'; d.style.top = T + 'px'; }
+function tipHide() { const d = $('#tipb'); if (d) d.style.display = 'none'; }
+(function () { let lp = null, sx = 0, sy = 0, hv = null, fired = null;
+  document.addEventListener('pointerdown', e => { const tb = $('#tipb'); if (tb && tb.style.display === 'block' && !tb.contains(e.target) && !e.target.closest('.tipq')) tipHide();
+    const b = e.target.closest('[data-tip]'); if (!b || e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; clearTimeout(lp);
+    lp = setTimeout(() => { lp = null; fired = b; tipBubble(b, sx); try { navigator.vibrate && navigator.vibrate(15); } catch (x) { } }, 550); }, true);
+  document.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) { clearTimeout(lp); lp = null; } }, true);
+  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { clearTimeout(lp); lp = null; }, true));
+  window.addEventListener('click', e => { if (fired && fired.contains(e.target)) { e.preventDefault(); e.stopPropagation(); fired = null; return; } fired = null;
+    const q = e.target.closest('.tipq'); if (q) { e.preventDefault(); e.stopPropagation(); tipBubble(q.closest('[data-tip]'), e.clientX); } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('[data-tip]') && fired) e.preventDefault(); }, true);
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-tip]'); clearTimeout(hv); if (!b) return; hv = setTimeout(() => tipBubble(b, e.clientX), 450); });
+  document.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-tip]'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(hv); tipHide(); } });
+  const mark = root => (root || document).querySelectorAll('label[data-tip], .capat[data-tip] .sbt, .slowsel[data-tip]').forEach(el => { const host = el.matches('.sbt') ? el : (el.querySelector('span') || el); if (host.querySelector('.tipq')) return; const q = document.createElement('span'); q.className = 'tipq'; q.textContent = 'ⓘ'; q.title = '눌러서 설명 보기'; host.appendChild(q); });
+  mark(); new MutationObserver(() => mark($('#sbox'))).observe($('#sbox'), { childList: true }); })();
+
+/* ===== 영상 종류 + 보는 사람 연령대 (Ver0.33, 지시 33) ===== */
+function ageBig(T) { const a = AGES.find(x => x.id === (T && T.age)); return a && a.big ? a.big : 1; }
+function applyAge(tab, id, n) { const A = AGES.find(x => x.id === id), T = S[tab]; if (!A) return; T.age = id; if (id === 'all') return;
+  const k = n || 0, pick = L => L[k % L.length]; T.vs = pick(A.vs); T.mu = pick(A.mu); T.cap = pick(A.cap); T.lo = pick(A.lo); T.tone = A.tone; T.seed = newSeed(T.seed);
+  if (tab === 'photo') { T.per = A.per; T.kb = +A.per >= 4 ? 'slow' : 'normal'; } else { T.slowRate = A.rate; } }
+const TYPEQ = [['shorts', '▶ 유튜브 쇼츠'], ['reels', '📸 인스타 릴스'], ['tiktok', '🎵 틱톡'], ['insta', '🖼 인스타 피드'], ['youtube', '📺 유튜브 일반'], ['place', '📍 네이버 플레이스'], ['receipt', '🧾 영수증 리뷰'], ['blog', '📝 블로그'], ['kakao', '💬 카카오톡']];
+$('#typeQ').innerHTML = TYPEQ.map(x => '<button type="button" data-u="' + x[0] + '">' + x[1] + '</button>').join('');
+$('#ageQ').innerHTML = AGES.map(a => '<button type="button" data-a="' + a.id + '">' + a.n + '</button>').join('');
+function ageSync() { const T = S[TAB]; $$('#typeQ button').forEach(b => b.classList.toggle('on2', b.dataset.u === T.use)); $$('#ageQ button').forEach(b => b.classList.toggle('on2', b.dataset.a === (T.age || 'all')));
+  const A = AGES.find(x => x.id === (T.age || 'all')); $('#ageN').textContent = A ? A.why : ''; }
+$$('#typeQ button').forEach(b => b.onclick = () => { const sel = $('#use'); sel.value = b.dataset.u; sel.dispatchEvent(new Event('change', { bubbles: true })); ageSync();
+  setTimeout(() => { if (EX.on) exStyle($('#ageBox'), '영상 종류 "' + b.textContent.trim() + '"', '"' + b.textContent.trim() + '"에 맞춘 화면 모양·길이로 만든 모습입니다. ' + ((USES.find(x => x.id === b.dataset.u) || {}).why || ''), true); }, 60); });
+const AGE_N = { video: 0, photo: 0 };
+$$('#ageQ button').forEach(b => b.onclick = () => { const tab = TAB; if (!MOOD_BK[tab]) MOOD_BK[tab] = Object.assign({}, S[tab]); const id = b.dataset.a; applyAge(tab, id, AGE_N[tab]++); saveSet(); showTab(); ageSync();
+  const A = AGES.find(x => x.id === id), T = S[tab];
+  if (id === 'all') { toast('연령대를 "전체"로 했습니다. 지금 고른 스타일 그대로 만듭니다.'); return; }
+  exMood('연령대 "' + A.n + '"', A.why + ' 지금: 스타일 "' + VSTYLES[+T.vs][0] + '", 음악 "' + MUSIC[+T.mu][0] + '", 문구 "' + CAPS[+T.cap][0] + '", 말투 "' + TONES[+T.tone][0] + '". 다시 누르면 같은 나이대의 다른 조합이 나옵니다.'); });
+ageSync();

@@ -22,7 +22,7 @@ function oLeaf(g, x, y, s, rot, col) { g.save(); g.translate(x, y); g.rotate(rot
   for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283 - 1.57, r = k % 2 ? s * .45 : s; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = 'rgba(80,30,0,.5)'; g.lineWidth = s * .08; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, s * 1.3); g.stroke(); g.restore(); }
 function oText(g, W, H, txt, y, sz, col, font) { g.save(); g.font = (font || '800 ') + Math.round(Math.min(W, H) * sz) + 'px "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = Math.min(W, H) * .02; g.fillText(txt, W / 2, y); g.restore(); }
 function oNoise(g, W, H, a, seed) { g.save(); g.globalAlpha = a; const n = 900; for (let i = 0; i < n; i++) { const v = oRnd(i + seed) * 255 | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(oRnd(i * 3 + seed) * W, oRnd(i * 7 + seed) * H, W / 90, H / 160); } g.restore(); }
-function drawOpening(g, W, H, t, theme, len) {
+function drawOpeningArt(g, W, H, t, theme, len) {
   t = isFinite(t) ? Math.max(0, t) : 0; const L = len || OPEN_LEN, cl = L / 3, c = Math.min(2, Math.floor(t / cl)), p = (t - c * cl) / cl, m = Math.min(W, H), seed = Math.floor(t * 12);
   g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none';
   switch (theme) {
@@ -115,3 +115,24 @@ function drawOpening(g, W, H, t, theme, len) {
   const e = Math.min(p, 1 - p); if (e < .08) { g.fillStyle = 'rgba(0,0,0,' + ((.08 - e) / .08 * .6) + ')'; g.fillRect(0, 0, W, H); }
   g.restore();
 }
+
+/* Ver0.34 (지시 34): 세 컷이 서로 확실히 다르게.
+   컷 1 = 색감 분위기 그림, 컷 2 = 고른 사진·영상을 가까이 당겨 그 분위기(단풍잎·김·눈 등)를 입힌 장면, 컷 3 = 다른 사진·영상 전체 + 가게 이름.
+   media가 없으면 예전처럼 그림만 그린다 */
+const _oCan = {};
+function drawOpening(g, W, H, t, theme, len, media, title) {
+  t = isFinite(t) ? Math.max(0, t) : 0; const L = len || OPEN_LEN, cl = L / 3, c = Math.min(2, Math.floor(t / cl)), p = Math.min(1, (t - c * cl) / cl);
+  const ms = (media || []).filter(m => m && m.el && m.sw), m = c > 0 && ms.length ? ms[(c - 1) % ms.length] : null;
+  if (!m) { drawOpeningArt(g, W, H, t, theme, len); if (c === 2 && title) oText(g, W, H, title, H * .5, .085, '#fff'); return; }
+  const k = W + 'x' + H; let oc = _oCan[k]; if (!oc) { oc = document.createElement('canvas'); oc.width = W; oc.height = H; _oCan[k] = oc; }
+  drawOpeningArt(oc.getContext('2d'), W, H, t, theme, len);
+  g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const e = p * p * (3 - 2 * p), z = c === 1 ? 1.65 - .25 * e : 1.0 + .08 * e, px = c === 1 ? (e - .5) * 3 : (.5 - e) * 1.5;
+  try { drawMedia(g, m.el, m.sw, m.sh, W, H, 'cover', z, px, 0); } catch (x) { }
+  g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .85; g.drawImage(oc, 0, 0);
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = .4; g.drawImage(oc, 0, 0); g.restore();
+  if (c === 2 && title) { g.save(); g.fillStyle = 'rgba(0,0,0,' + (.35 * Math.min(1, p * 3)) + ')'; g.fillRect(0, H * .4, W, H * .2); g.restore(); g.save(); g.globalAlpha = Math.min(1, p * 3); oText(g, W, H, title, H * .5, .085, '#fff'); g.restore(); }
+  const d = Math.min(p, 1 - p); if (d < .08) { g.fillStyle = 'rgba(0,0,0,' + ((.08 - d) / .08 * .6) + ')'; g.fillRect(0, 0, W, H); }
+}
+function openMedia(plan) { if (plan._om) return plan._om; const sg = plan.segs || [], a = sg[0], b = sg.find(s => a && s.clip !== a.clip) || sg[Math.floor(sg.length / 2)] || a;
+  plan._om = [b, a].filter(Boolean).map(s => ({ el: s.el, sw: s.sw, sh: s.sh })); return plan._om; }

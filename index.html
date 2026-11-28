@@ -99,10 +99,17 @@ textarea{resize:vertical}
 #sbox{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
 #sbox h3{margin:0 0 8px}
 #exBox{margin:10px 0;border:3px solid #1a73e8;border-radius:16px;padding:10px;background:#f3f7ff}#exBox .exT{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;margin-bottom:8px}#exBox .exT button{border:0;background:#1a73e8;color:#fff;border-radius:10px;padding:6px 12px;font-weight:800}#exBox canvas{display:block;margin:0 auto;max-width:100%;max-height:60vh;border-radius:10px;background:#000}#exBox .exN{font-size:14px;color:#334;margin-top:8px;line-height:1.5}.exon{background:#eef4ff;border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.it img[data-a=v]{cursor:zoom-in}.slpos{font-weight:700;color:#333}.slthw{display:flex;gap:6px;align-items:center;margin-top:4px}.slth{width:64px;height:40px;object-fit:cover;border-radius:6px;background:#222;flex:none}
+#bigv{position:fixed;inset:0;background:#000;z-index:9500;display:flex;flex-direction:column}#bigv .bvT{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:10px 14px;font-size:17px}#bigv .bvT button,#bigv .bvB button{border:0;border-radius:12px;padding:10px 16px;font-size:17px;font-weight:800;background:#333;color:#fff}
+#bigv .bvM{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}#bigv .bvM img,#bigv .bvM video,#bigv .bvM canvas{max-width:100%;max-height:100%;object-fit:contain}#bigv .bvB{display:flex;gap:10px;padding:10px}#bigv .bvB button{flex:1;padding:14px}
+.tipq{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1a73e8;color:#fff;font-size:14px;font-weight:900;margin-left:6px;flex:none;cursor:help;vertical-align:middle}
+#tipb{position:fixed;z-index:9800;max-width:min(340px,92vw);background:#1f2430;color:#fff;border-radius:12px;padding:10px 34px 10px 12px;font-size:15px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.35)}#tipb b{display:block;color:#ffd54f;margin-bottom:2px}#tipb button{position:absolute;right:4px;top:4px;border:0;background:transparent;color:#fff;font-size:18px;padding:4px 8px}
+#moodQ .hide{display:none}#moodQ .mmore{background:#fff4e0;border-color:#f2a900;color:#8a5a00}
+.agebox{margin:10px 0;border:2px solid #b9cdf5;background:#f2f6ff;border-radius:14px;padding:10px}.qchips button.on2{background:#1a73e8;color:#fff;border-color:#1a73e8}
 .capat{margin-top:10px;border:2px solid #9ccfa8;background:#f1fbf3;border-radius:14px;padding:10px}.capat .qchips label{display:flex;align-items:center;gap:6px;border:2px solid #cfe7d4;background:#fff;border-radius:999px;padding:8px 12px;font-weight:800;font-size:15px}.capat input{width:20px;height:20px}
 .slowsel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.slowsel label{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px}.slowsel select{font-size:16px;padding:6px 8px;border-radius:10px;border:2px solid #e5ddd3;background:#fff;font-weight:700}
 .opbox{margin-top:10px;border:2px solid #c9b8f0;background:#f7f3ff;border-radius:14px;padding:8px 10px}.opbox.off{opacity:.6}.opbox small{font-weight:600;color:#5b4a8a}
-.opcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.opcuts label{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:14px}.opcuts canvas{width:100%;height:auto;border-radius:8px;background:#000}.opcuts input{width:20px;height:20px;vertical-align:middle}
+.opcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.opcuts label{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:14px}.opcuts canvas{width:100%;height:auto;border-radius:8px;background:#000;cursor:zoom-in}.opcuts input{width:20px;height:20px;vertical-align:middle}
 #exBox .exA{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#exBox .exA .btn{flex:1;font-size:16px}#exBox .exA .red{background:#e53935;color:#fff}
 .pkW{position:relative;display:block}.pkO{position:absolute;inset:0;cursor:pointer;z-index:2}body.nopk .pkO{display:none}
 #pk{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:none;align-items:flex-end;justify-content:center}#pk.on{display:flex}body.pkOpen{overflow:hidden}
@@ -114,7 +121,7 @@ textarea{resize:vertical}
 #pk .pkR canvas{width:64px;height:64px;object-fit:contain;background:#222;border-radius:8px;flex:none}#pk .pkR.on{background:#e8f0fe;outline:3px solid #1a73e8;outline-offset:-3px}
 #pk .pkB{display:flex;gap:8px;padding:10px;border-top:1px solid #eee}#pk .pkB button{flex:1;border:0;border-radius:12px;padding:14px 8px;font-size:16px;font-weight:800;background:#eee}#pk .pkB #pkOk{flex:2;background:#1a73e8;color:#fff}
 .slowbox{margin-top:10px;border:2px solid #f2a900;background:#fff8e6;border-radius:14px;padding:10px}.slowbox.off{border-color:#e5ddd3;background:#faf8f5}.sbt{font-weight:800;font-size:16px;margin-bottom:6px}.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{border:2px solid #e5ddd3;background:#fff;border-radius:999px;padding:8px 12px;font-size:15px;font-weight:700;cursor:pointer}.qchips button.on{background:#222;color:#fff;border-color:#222}
-.smp{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.smp button{border:2px solid #e5ddd3;border-radius:14px;background:#fff;padding:0 0 8px;overflow:hidden;text-align:left;cursor:pointer}.smp img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}.smp b{display:block;padding:6px 8px 0;font-size:15px}.smp small{display:block;padding:0 8px;color:#6b625a;font-size:12px}
+.smp{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.smp button{border:2px solid #e5ddd3;border-radius:14px;background:#fff;padding:0 0 8px;overflow:hidden;text-align:left;cursor:pointer}.smp img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.smp .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:2px 2px 0}.smp .strip img{aspect-ratio:1}.smp .strip em{display:flex;align-items:center;justify-content:center;background:#222;color:#fff;font-style:normal;font-weight:800;font-size:14px;aspect-ratio:1}.smp b{display:block;padding:6px 8px 0;font-size:15px}.smp small{display:block;padding:0 8px;color:#6b625a;font-size:12px}
 #qr{display:flex;justify-content:center;margin:8px 0}
 #qr img,#qr canvas{width:220px;height:220px}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:#f1ede8;border-radius:8px;padding:8px;word-break:break-all;user-select:all;-webkit-user-select:all}
@@ -132,7 +139,7 @@ textarea{resize:vertical}
 </head>
 <body>
 <header class="top">
-  <span id="ver">Ver0.26</span>
+  <span id="ver">Ver0.34</span>
   <b id="ttl" data-lbl="title">사진·동영상 자동 편집</b>
   <button id="bClose" data-tip="프로그램을 닫습니다. 만들던 것이 있으면 먼저 알려 드립니다." style="margin-right:6px">✕ 앱 닫기</button><button id="bInst" data-tip="바탕화면(모바일 폰은 홈 화면)에 필름 모양 아이콘을 만듭니다. 누르면 설치할지 묻고, 이어서 시작 화면 고정·컴퓨터 켤 때 같이 시작 등을 고를 수 있습니다.">바탕화면에 바로가기</button>
   <div id="online"></div>
@@ -153,7 +160,7 @@ textarea{resize:vertical}
     <label class="pick" id="pickL"><input type="file" id="fileIn" multiple hidden><span id="pickT">＋ 동영상 고르기 (여러 개)</span></label>
     <button class="btn" id="bSample" style="margin-top:8px;width:100%" data-tip="파스타·피자·인물·가게 실내 같은 샘플 사진·영상을 넣어서, 고른 스타일로 어떻게 만들어지는지 먼저 볼 수 있습니다. 샘플은 위키미디어 커먼즈의 자유 이용 자료입니다.">🍝 샘플로 먼저 해 보기 (음식·인물·배경 11가지, 사진은 15장씩)</button>
     <div id="items" class="grid"></div>
-    <div class="slowbox v-only"><div class="sbt">🎞 영화 같은 슬로우 모션</div><div id="slowQ" class="qchips"><button data-m="off">끄기</button><button data-m="each">영상마다 한 구간</button><button data-m="last">마지막 장면</button><button data-m="first">첫 장면</button><button data-m="all">전체 슬로우</button><button data-m="more">느리기·길이 ⑤로 ▾</button></div><div class="slowsel"><label>슬로우로 흐르는 시간 <select id="slowSec"></select></label><label>얼마나 느리게 <select id="qRate"></select></label></div><div class="note" id="slowSecN" style="margin:4px 0 0"></div><div class="note" style="margin:6px 0 0">영상 칸마다 [이 영상 슬로우]를 눌러 장면을 직접 고를 수도 있습니다 (◀ ▶로 순서, 막대로 슬로우 위치).</div></div>
+    <div class="slowbox v-only"><div class="sbt">🎞 영화 같은 슬로우 모션</div><div id="slowQ" class="qchips"><button data-m="off">끄기</button><button data-m="each">영상마다 한 구간</button><button data-m="last">마지막 장면</button><button data-m="first">첫 장면</button><button data-m="all">전체 슬로우</button><button data-m="more">느리기·길이 ⑤로 ▾</button></div><div class="slowsel" data-tip="슬로우로 흐르는 시간: 완성 영상에서 슬로우 장면이 몇 초 동안 천천히 흐를지. 얼마나 느리게: 2배·3배·4배 느리게. 고르면 바로 아래에 보통/슬로우를 나란히 보여 줍니다."><label>슬로우로 흐르는 시간 <select id="slowSec"></select></label><label>얼마나 느리게 <select id="qRate"></select></label></div><div class="note" id="slowSecN" style="margin:4px 0 0"></div><div class="note" style="margin:6px 0 0">영상 칸마다 [이 영상 슬로우]를 눌러 장면을 직접 고를 수도 있습니다 (◀ ▶로 순서, 막대로 슬로우 위치).</div></div>
     <div class="note" id="pickNote">원본 사진·동영상은 읽기만 하고 절대 바꾸지 않습니다. 만든 결과는 새 파일로 따로 저장됩니다.</div>
   </section>
 
@@ -164,15 +171,17 @@ textarea{resize:vertical}
       <label class="f"><span data-lbl="fTone">문구 말투</span><select id="tone"></select></label>
     </div>
     <label class="f" style="margin-top:10px"><span data-lbl="fKw">키워드 (쉼표나 줄 바꿈으로 나눔, 장면마다 하나씩)</span><textarea id="kw" rows="2" placeholder="예: 직접 뽑은 면, 진한 사골 국물, 주차 가능 (🎤 단추로 말해도 됩니다)"></textarea><button type="button" class="mic" id="micKw" data-mic="kw" data-tip="누르고 키워드를 말씀하세요. 한마디 끝날 때마다 쉼표로 나눠 넣습니다. &quot;쉼표&quot;, &quot;다음&quot;이라고 말해도 나눕니다. 다시 누르면 멈춥니다.">🎤</button></label>
-    <div class="capat" id="capAt"><div class="sbt">📍 가게 이름·키워드를 넣을 곳 (여러 곳 함께 골라도 됩니다)</div>
+    <div class="capat" id="capAt" data-tip="처음: 영상 맨 앞 제목 화면에 가게 이름(아래에 키워드 몇 개). 중간: 장면마다 키워드 한 개씩. 마지막: 끝 화면에 가게 이름과 &quot;네이버에서 검색&quot;. 켠 곳에만 들어가고, 여러 곳을 함께 켜도 됩니다."><div class="sbt">📍 가게 이름·키워드를 넣을 곳 (여러 곳 함께 골라도 됩니다)</div>
       <div class="qchips"><label><input type="checkbox" data-i="0" checked> 처음 (제목 화면)</label><label><input type="checkbox" data-i="1" checked> 중간 (장면마다 키워드)</label><label><input type="checkbox" data-i="2" checked> 마지막 (끝 화면)</label></div>
       <div class="note" id="capAtN" style="margin:6px 0 0"></div></div>
   </section>
 
   <section class="card">
     <h2 data-lbl="s3">③ 스타일 고르기 (각 50가지)</h2>
-    <label class="chk exon"><input type="checkbox" id="exOn" checked><span>👀 미리 보며 고르기 (칸을 누르면 목록 창이 열리고, 항목을 누를 때마다 위에서 고른 사진으로 만든 미리 보기가 나옵니다)</span></label>
-    <div class="slowbox"><button class="btn blue" id="bReco" style="width:100%;margin-bottom:8px;font-size:17px" data-tip="고른 사진·영상의 내용을 보고 어울리는 분위기·음악·색감·문구를 골라 줍니다. 누를 때마다 다른 추천이 나옵니다. 바로 만들지는 않으니 마음에 들면 [✨ 자동으로 만들기]를 누르세요.">🪄 자동 추천 (누를 때마다 다른 추천)</button><div class="sbt">✨ 분위기 하나만 누르면 미리 보고 바로 만들기</div><div id="moodQ" class="qchips"></div><div class="note" style="margin:6px 0 0">누르면 음악·색감·문구·장면 넘김·슬로우를 그 분위기에 맞추고 위에서 고른 사진으로 미리 보기를 보여 줍니다. 마음에 들면 [✨ 이대로 만들기]를 누르세요.</div></div>
+    <label class="chk exon" data-tip="켜 두면: ③·④·⑤의 칸을 누를 때 목록 창이 열리고, 항목을 누를 때마다 위에서 고른 사진으로 만든 미리 보기가 나옵니다. [이걸로 고르기]를 눌러야 바뀝니다. 꺼 두면: 모바일 폰 기본 목록이 바로 뜹니다."><input type="checkbox" id="exOn" checked><span>👀 미리 보며 고르기 (칸을 누르면 목록 창이 열리고, 항목을 누를 때마다 위에서 고른 사진으로 만든 미리 보기가 나옵니다)</span></label>
+    <div class="agebox" id="ageBox"><div class="sbt" data-tip="고르면 아래 ④ &quot;올릴 곳&quot;이 함께 바뀌고 화면 모양·화질·길이를 그곳에 맞춥니다. 고르면 바로 아래에 미리 보기가 나옵니다.">🎯 영상 종류 (올릴 곳)</div><div id="typeQ" class="qchips"></div>
+      <div class="sbt" style="margin-top:8px" data-tip="고르면 그 나이대가 좋아하는 영상 스타일·음악·문구·말투·색감·빠르기·글자 크기로 맞추고 미리 보기를 보여 줍니다. [🪄 자동 추천]도 그 나이대에 맞춰 추천합니다. &quot;전체&quot;는 나이와 상관없이 지금 그대로.">👥 보는 사람 연령대</div><div id="ageQ" class="qchips"></div><div class="note" id="ageN" style="margin:6px 0 0"></div></div>
+    <div class="slowbox"><button class="btn blue" id="bReco" style="width:100%;margin-bottom:8px;font-size:17px" data-tip="고른 사진·영상의 내용을 보고 어울리는 분위기·음악·색감·문구를 골라 줍니다. 누를 때마다 다른 추천이 나옵니다. 바로 만들지는 않으니 마음에 들면 [✨ 자동으로 만들기]를 누르세요.">🪄 자동 추천 (50가지 중 누를 때마다 다른 추천)</button><div class="sbt">✨ 분위기 하나만 누르면 미리 보고 바로 만들기</div><div id="moodQ" class="qchips"></div><div class="note" style="margin:6px 0 0">누르면 음악·색감·문구·장면 넘김·슬로우를 그 분위기에 맞추고 위에서 고른 사진으로 미리 보기를 보여 줍니다. 마음에 들면 [✨ 이대로 만들기]를 누르세요.</div></div>
     <div class="row two" style="margin-top:10px">
       <label class="f"><span data-lbl="fKind">찍은 내용 (음식·옷·화장품·수영복…)</span><select id="kind"></select></label>
       <label class="f"><span data-lbl="fPro">프로 영상 마감</span><select id="pro"><option value="1">켜기 (카메라 움직임·맛있는 색·가장자리 흐림)</option><option value="0">끄기 (찍은 그대로에 가깝게)</option></select></label>
@@ -182,9 +191,9 @@ textarea{resize:vertical}
       <label class="f"><span data-lbl="fVs">영상 스타일 (분위기)</span><select id="vs"></select></label>
       <label class="f"><span data-lbl="fLo">영화 같은 화질 스타일 (색감)</span><select id="lo"></select></label>
     </div>
-    <div class="opbox" id="opBox"><label class="chk" style="border:0;padding:4px 0"><input type="checkbox" id="openOn" checked><span>🎬 색감에 맞는 오프닝 컷을 맨 앞에 자동으로 넣기<br><small id="opName"></small></span></label>
-      <div class="opcuts" id="opCuts"><label><canvas width="160" height="100"></canvas><span><input type="checkbox" checked> 컷 1</span></label><label><canvas width="160" height="100"></canvas><span><input type="checkbox" checked> 컷 2</span></label><label><canvas width="160" height="100"></canvas><span><input type="checkbox" checked> 컷 3</span></label></div>
-      <div class="qchips" style="margin-top:6px"><button type="button" id="opNone">모두 빼기</button><button type="button" id="opAll">모두 넣기</button></div><div class="note" id="opInfo" style="margin:6px 0 0"></div></div>
+    <div class="opbox" id="opBox"><label class="chk" style="border:0;padding:4px 0" data-tip="켜 두면: 고른 색감에 어울리는 짧은 컷(한 컷 0.9초)을 영상 맨 앞에 넣습니다. 아래 컷 1·2·3의 체크를 끄면 그 컷만 빠집니다. 꺼 두면: 오프닝 컷 없이 바로 본편이 시작됩니다."><input type="checkbox" id="openOn" checked><span>🎬 색감에 맞는 오프닝 컷을 맨 앞에 자동으로 넣기<br><small id="opName"></small></span></label>
+      <div class="opcuts" id="opCuts"><label><canvas width="180" height="320"></canvas><span><input type="checkbox" checked> 컷 1</span></label><label><canvas width="180" height="320"></canvas><span><input type="checkbox" checked> 컷 2</span></label><label><canvas width="180" height="320"></canvas><span><input type="checkbox" checked> 컷 3</span></label></div>
+      <div class="qchips" style="margin-top:6px"><button type="button" id="opNone">모두 빼기</button><button type="button" id="opAll">모두 넣기</button></div><div class="note" id="opInfo" style="margin:6px 0 0"></div><div class="note" style="margin:2px 0 0">👆 컷 그림을 누르면 화면 가득 크게 움직이며 보입니다. 컷 1은 색감 분위기, 컷 2는 고른 사진을 가까이 당긴 장면, 컷 3은 다른 사진 전체에 가게 이름이 나옵니다.</div></div>
     <div class="inl" style="margin-top:10px">
       <label class="f"><span data-lbl="fMu">음악 스타일 (저작권 걱정 없는 자체 음악)</span><select id="mu"></select></label>
       <button class="btn" id="bPlay" data-tip="고른 음악 스타일을 10초 들어 봅니다. 음악은 이 프로그램이 그 자리에서 만든 소리라서 어디에 올려도 저작권 걱정이 없습니다.">▶ 듣기</button>
@@ -278,13 +287,13 @@ textarea{resize:vertical}
 <div id="sheet"><div id="sbox"></div></div>
 <div id="menu"></div>
 <div id="upd"><div class="bx"><div id="updT" style="font-size:18px;font-weight:800">새 판으로 바꾸는 중</div><div class="bar" style="margin-top:12px"><i id="updB"></i></div><div id="updS" class="note" style="color:#d6cfc7"></div></div></div>
-<script src="samples/samples.js?v=26"></script>
-<script src="js/data.js?v=26"></script>
-<script src="js/sense.js?v=26"></script>
-<script src="js/music.js?v=26"></script>
-<script src="js/opening.js?v=26"></script>
-<script src="js/render.js?v=26"></script>
-<script src="js/app.js?v=26"></script>
-<script src="js/ex.js?v=26"></script>
+<script src="samples/samples.js?v=34"></script>
+<script src="js/data.js?v=34"></script>
+<script src="js/sense.js?v=34"></script>
+<script src="js/music.js?v=34"></script>
+<script src="js/opening.js?v=34"></script>
+<script src="js/render.js?v=34"></script>
+<script src="js/app.js?v=34"></script>
+<script src="js/ex.js?v=34"></script>
 </body>
 </html>

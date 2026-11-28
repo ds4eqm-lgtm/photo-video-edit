@@ -1,4 +1,4 @@
-/* 샘플 목록 (Ver0.8) - 위키미디어 커먼즈 자유 이용 자료, 출처는 samples/출처.txt */
+/* 샘플 목록 (Ver0.27) - 위키미디어 커먼즈 자유 이용 자료, 출처는 samples/출처.txt */
 const SAMPLE_LIST = [
 {
 "id": "pizza",
@@ -27,6 +27,12 @@ const SAMPLE_LIST = [
 "samples/pizza_p13.jpg",
 "samples/pizza_p14.jpg",
 "samples/pizza_p15.jpg"
+],
+"s": [
+"samples/pizza_s1.jpg",
+"samples/pizza_s2.jpg",
+"samples/pizza_s3.jpg",
+"samples/pizza_s4.jpg"
 ],
 "th": "samples/pizza_th.jpg"
 },
@@ -58,6 +64,12 @@ const SAMPLE_LIST = [
 "samples/pasta_p14.jpg",
 "samples/pasta_p15.jpg"
 ],
+"s": [
+"samples/pasta_s1.jpg",
+"samples/pasta_s2.jpg",
+"samples/pasta_s3.jpg",
+"samples/pasta_s4.jpg"
+],
 "th": "samples/pasta_th.jpg"
 },
 {
@@ -88,6 +100,7 @@ const SAMPLE_LIST = [
 "samples/teppan_p14.jpg",
 "samples/teppan_p15.jpg"
 ],
+"s": [],
 "th": "samples/teppan_th.jpg"
 },
 {
@@ -118,6 +131,7 @@ const SAMPLE_LIST = [
 "samples/sushi_p14.jpg",
 "samples/sushi_p15.jpg"
 ],
+"s": [],
 "th": "samples/sushi_th.jpg"
 },
 {
@@ -148,6 +162,7 @@ const SAMPLE_LIST = [
 "samples/coffee_p14.jpg",
 "samples/coffee_p15.jpg"
 ],
+"s": [],
 "th": "samples/coffee_th.jpg"
 },
 {
@@ -178,6 +193,7 @@ const SAMPLE_LIST = [
 "samples/chef_p14.jpg",
 "samples/chef_p15.jpg"
 ],
+"s": [],
 "th": "samples/chef_th.jpg"
 },
 {
@@ -208,6 +224,7 @@ const SAMPLE_LIST = [
 "samples/laura_p14.jpg",
 "samples/laura_p15.jpg"
 ],
+"s": [],
 "th": "samples/laura_th.jpg"
 },
 {
@@ -238,6 +255,7 @@ const SAMPLE_LIST = [
 "samples/hall_p14.jpg",
 "samples/hall_p15.jpg"
 ],
+"s": [],
 "th": "samples/hall_th.jpg"
 },
 {
@@ -268,6 +286,7 @@ const SAMPLE_LIST = [
 "samples/night_p14.jpg",
 "samples/night_p15.jpg"
 ],
+"s": [],
 "th": "samples/night_th.jpg"
 },
 {
@@ -298,6 +317,7 @@ const SAMPLE_LIST = [
 "samples/fashion_p14.jpg",
 "samples/fashion_p15.jpg"
 ],
+"s": [],
 "th": "samples/fashion_th.jpg"
 },
 {
@@ -328,6 +348,7 @@ const SAMPLE_LIST = [
 "samples/beauty_p14.jpg",
 "samples/beauty_p15.jpg"
 ],
+"s": [],
 "th": "samples/beauty_th.jpg"
 }
 ];
