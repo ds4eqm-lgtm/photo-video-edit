@@ -98,6 +98,7 @@ textarea{resize:vertical}
 #sheet.on{display:flex}
 #sbox{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
 #sbox h3{margin:0 0 8px}
+#exBox{margin:10px 0;border:3px solid #1a73e8;border-radius:16px;padding:10px;background:#f3f7ff}#exBox .exT{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;margin-bottom:8px}#exBox .exT button{border:0;background:#1a73e8;color:#fff;border-radius:10px;padding:6px 12px;font-weight:800}#exBox canvas{display:block;margin:0 auto;max-width:100%;max-height:60vh;border-radius:10px;background:#000}#exBox .exN{font-size:14px;color:#334;margin-top:8px;line-height:1.5}.exon{background:#eef4ff;border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .slowbox{margin-top:10px;border:2px solid #f2a900;background:#fff8e6;border-radius:14px;padding:10px}.slowbox.off{border-color:#e5ddd3;background:#faf8f5}.sbt{font-weight:800;font-size:16px;margin-bottom:6px}.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{border:2px solid #e5ddd3;background:#fff;border-radius:999px;padding:8px 12px;font-size:15px;font-weight:700;cursor:pointer}.qchips button.on{background:#222;color:#fff;border-color:#222}
 .smp{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.smp button{border:2px solid #e5ddd3;border-radius:14px;background:#fff;padding:0 0 8px;overflow:hidden;text-align:left;cursor:pointer}.smp img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}.smp b{display:block;padding:6px 8px 0;font-size:15px}.smp small{display:block;padding:0 8px;color:#6b625a;font-size:12px}
 #qr{display:flex;justify-content:center;margin:8px 0}
@@ -117,7 +118,7 @@ textarea{resize:vertical}
 </head>
 <body>
 <header class="top">
-  <span id="ver">Ver0.17</span>
+  <span id="ver">Ver0.18</span>
   <b id="ttl" data-lbl="title">사진·동영상 자동 편집</b>
   <button id="bClose" data-tip="프로그램을 닫습니다. 만들던 것이 있으면 먼저 알려 드립니다." style="margin-right:6px">✕ 앱 닫기</button><button id="bInst" data-tip="바탕화면(모바일 폰은 홈 화면)에 필름 모양 아이콘을 만듭니다. 누르면 설치할지 묻고, 이어서 시작 화면 고정·컴퓨터 켤 때 같이 시작 등을 고를 수 있습니다.">바탕화면에 바로가기</button>
   <div id="online"></div>
@@ -153,6 +154,7 @@ textarea{resize:vertical}
 
   <section class="card">
     <h2 data-lbl="s3">③ 스타일 고르기 (각 50가지)</h2>
+    <label class="chk exon"><input type="checkbox" id="exOn" checked><span>👀 고르면 예시 보기 (문구 스타일·색감·슬로우 모션·분위기 등을 고르면 바로 아래에 움직이는 예시)</span></label>
     <div class="slowbox"><button class="btn blue" id="bReco" style="width:100%;margin-bottom:8px;font-size:17px" data-tip="고른 사진·영상의 내용을 보고 어울리는 분위기·음악·색감·문구를 골라 줍니다. 누를 때마다 다른 추천이 나옵니다. 바로 만들지는 않으니 마음에 들면 [✨ 자동으로 만들기]를 누르세요.">🪄 자동 추천 (누를 때마다 다른 추천)</button><div class="sbt">✨ 분위기 하나만 누르면 바로 만들기</div><div id="moodQ" class="qchips"></div><div class="note" style="margin:6px 0 0">누르면 음악·색감·문구·장면 넘김·슬로우를 그 분위기에 맞춰 정하고 곧바로 만듭니다. 마음에 안 드는 것만 아래에서 바꾸면 됩니다.</div></div>
     <div class="row two" style="margin-top:10px">
       <label class="f"><span data-lbl="fKind">찍은 내용 (음식·옷·화장품·수영복…)</span><select id="kind"></select></label>
@@ -256,11 +258,12 @@ textarea{resize:vertical}
 <div id="sheet"><div id="sbox"></div></div>
 <div id="menu"></div>
 <div id="upd"><div class="bx"><div id="updT" style="font-size:18px;font-weight:800">새 판으로 바꾸는 중</div><div class="bar" style="margin-top:12px"><i id="updB"></i></div><div id="updS" class="note" style="color:#d6cfc7"></div></div></div>
-<script src="samples/samples.js?v=17"></script>
-<script src="js/data.js?v=17"></script>
-<script src="js/sense.js?v=17"></script>
-<script src="js/music.js?v=17"></script>
-<script src="js/render.js?v=17"></script>
-<script src="js/app.js?v=17"></script>
+<script src="samples/samples.js?v=18"></script>
+<script src="js/data.js?v=18"></script>
+<script src="js/sense.js?v=18"></script>
+<script src="js/music.js?v=18"></script>
+<script src="js/render.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
+<script src="js/ex.js?v=18"></script>
 </body>
 </html>
