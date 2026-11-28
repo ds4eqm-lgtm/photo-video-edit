@@ -197,7 +197,10 @@ function makeFrameDrawer(plan, opt) {
   return function draw(g, t) {
     const total = plan.total, intro = plan.intro || 0, outroAt = total - (plan.outro || 0);
     g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    if (t < intro) { drawCinemaIntro(g, W, H, t, intro, opt.title, opt.sub); sg.drawImage(g.canvas, 0, 0); lastSeg = -2; return -1; }
+    const op = plan.open || 0;
+    if (op && t < op) { const cl = OPEN_LEN / 3, cs = plan.openCuts, tp = Math.max(0, t), k = Math.max(0, Math.min(cs.length - 1, Math.floor(tp / cl))); // 색감 맞춤 오프닝 컷 (지시 19·20)
+      drawOpening(g, W, H, cs[k] * cl + Math.min(cl - .001, tp - k * cl), plan.theme); applyLook(g, W, H, L, t, false); drawBars(g, W, H, bars); sg.drawImage(g.canvas, 0, 0); lastSeg = -2; return -1; }
+    if (t < intro) { drawCinemaIntro(g, W, H, t - op, intro - op, opt.title, opt.sub); sg.drawImage(g.canvas, 0, 0); lastSeg = -2; return -1; }
     if (plan.outro && t >= outroAt) { drawCredits(g, W, H, t - outroAt, plan.outro, opt.credits || []); return plan.segs.length; }
     let si = plan.segs.findIndex(s => t >= s.t0 && t < s.t0 + s.dur); if (si < 0) si = t < intro ? 0 : plan.segs.length - 1;
     const s = plan.segs[si], local = t - s.t0;
@@ -226,7 +229,8 @@ function makeFrameDrawer(plan, opt) {
     for (const c of plan.caps) if (t >= c.t0 && t < c.t1) {
       if (c.kind === 'outro') { const a = clamp((t - c.t0) / .6, 0, 1); g.fillStyle = 'rgba(0,0,0,' + (.5 * a) + ')'; g.fillRect(0, 0, W, H); drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, 1.15, 'center');
         if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .55, 'bottom'); }
-      else drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, c.kind === 'title' ? 1.3 : 1); }
+      else { drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, c.kind === 'title' ? 1.3 : 1);
+        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .6, 'bottom'); } }
     return si;
   };
 }

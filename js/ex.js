@@ -1,66 +1,194 @@
-/* 고르면 예시 보기 (Ver0.18, 지시 18)
-   스타일·문구·색감·슬로우·장면 넘김·올릴 곳 등을 고르면, 고른 칸 바로 아래에 짧은 움직이는 예시를 보여 준다.
-   내가 고른 사진·영상이 있으면 그걸로, 없으면 샘플(피자) 사진·영상으로 보여 준다. 원본은 읽기만 한다. */
+/* 고르면 예시 보기 (Ver0.18, 지시 18) + 목록 안에서 눌러 보며 미리 보기 (Ver0.21~0.24, 지시 21·22·23·24)
+   칸을 누르면 목록 창이 열리고, 항목을 누를 때마다 위쪽 화면에 그 항목으로 만든 짧은 움직이는 미리 보기가 나온다.
+   [이걸로 고르기]를 눌러야 실제로 바뀐다. 미리 보기는 위에서 고른 사진(없으면 샘플 사진)으로 만든다. 원본은 읽기만 한다. */
 'use strict';
-const EX = { on: lsG('exOn') !== '0', raf: 0, box: null, vids: [], media: null };
-const EX_FIELDS = { vs: '영상 스타일', lo: '화질 스타일(색감)', cap: '문구 스타일', tone: '문구 말투', slowMode: '슬로우 모션', slowRate: '슬로우 빠르기', slowLen: '슬로우 길이', pro: '프로 영상 마감', kind: '찍은 내용', ar: '화면 모양', fit: '맞추는 방법', kb: '사진 움직임', use: '올릴 곳', beat: '박자 맞추기', per: '사진 한 장 시간', mvol: '음악 크기', mu: '음악 스타일' };
+const EX = { on: lsG('exOn') !== '0', raf: 0, box: null, vids: [], media: null, snd: null, pk: null, thq: [], thBusy: false };
+const EX_FIELDS = { vs: '영상 스타일', lo: '화질 스타일(색감)', cap: '문구 스타일', tone: '문구 말투', slowMode: '슬로우 모션', slowRate: '슬로우 빠르기', slowLen: '슬로우 길이', pro: '프로 영상 마감', kind: '찍은 내용', ar: '화면 모양', fit: '맞추는 방법', kb: '사진 움직임', use: '올릴 곳', beat: '박자 맞추기', per: '사진 한 장 시간', mvol: '음악 크기', mu: '음악 스타일',
+  hl: '좋은 장면 골라 쓰기', q: '화질', len: '완성 길이', osnd: '원래 동영상 소리', thumbAt: '썸네일 장면', pout: '만들 것', wm: '가게 이름 넣기' };
+const EX_THUMB = ['vs', 'lo', 'cap', 'tone', 'kind', 'pro', 'use', 'ar', 'fit', 'kb'];
+const EX_SLOW = ['slowMode', 'slowRate', 'slowLen'];
 function exImg(src) { return new Promise(r => { const im = new Image(); im.onload = () => r({ el: im, sw: im.naturalWidth, sh: im.naturalHeight, cap: '' }); im.onerror = () => r(null); im.src = src; }); }
 function exVid(src) { return new Promise(r => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.loop = true; v.preload = 'auto';
   v.onloadeddata = () => r(v); v.onerror = () => r(null); v.src = src; setTimeout(() => r(v.readyState >= 2 ? v : null), 8000); }); }
-async function exPhotos() { // 예시에 쓸 사진 3장: 내가 고른 사진 → 없으면 샘플
+async function exPhotos() { // 미리 보기에 쓸 사진 3장: 위에서 고른 사진 → 없으면 샘플
   const mine = ITEMS.photo.filter(x => x.el).slice(0, 3); if (mine.length >= 2) return mine.map(x => ({ el: x.el, sw: x.sw, sh: x.sh, cap: '' }));
+  const vf = await exVidFrames(); if (vf.length >= 2) return vf;
   if (!EX.media) EX.media = (await Promise.all(['samples/pizza_p2.jpg', 'samples/sushi_p13.jpg', 'samples/pasta_p14.jpg'].map(exImg))).filter(Boolean);
   return EX.media; }
-function exStop() { cancelAnimationFrame(EX.raf); EX.raf = 0; EX.vids.forEach(v => { try { v.pause(); } catch (e) { } }); }
-function exClose() { exStop(); if (EX.box) EX.box.remove(); EX.box = null; }
-function exPanel(anchor, title) {
-  exStop(); if (!EX.box) { EX.box = document.createElement('div'); EX.box.id = 'exBox'; }
+/* 동영상만 고른 경우: 고른 영상에서 장면 3개를 사진처럼 떠서 미리 보기에 쓴다 (원본은 그대로) */
+let exVF = { key: '', list: [] };
+async function exVidFrames() {
+  const vs = ITEMS.video.filter(x => x.url).slice(0, 3); if (!vs.length) return []; const key = vs.map(x => x.url).join('|'); if (exVF.key === key) return exVF.list;
+  const out = [];
+  for (let i = 0; i < 3; i++) { const it = vs[i % vs.length], v = await exVid(it.url); if (!v) continue;
+    const d = v.duration || 3, at = d * (vs.length >= 3 ? .45 : [.25, .55, .8][i]); await new Promise(r => { v.onseeked = r; v.currentTime = at; setTimeout(r, 2500); });
+    const w = v.videoWidth, h = v.videoHeight; if (!w) continue; const s = Math.min(1, 720 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); out.push({ el: c, sw: c.width, sh: c.height, cap: '' }); v.removeAttribute('src'); try { v.load(); } catch (e) { } }
+  exVF = { key, list: out }; return out; }
+function exStop() { cancelAnimationFrame(EX.raf); EX.raf = 0; EX.vids.forEach(v => { try { v.pause(); } catch (e) { } }); EX.vids = []; }
+function exSndStop() { if (EX.snd) { try { EX.snd.stop(); } catch (e) { } EX.snd = null; } }
+function exClose() { exStop(); exSndStop(); if (EX.box) EX.box.remove(); EX.box = null; }
+
+/* 미리 볼 설정: 지금 설정에 고른 항목 하나만 바꿔 본다 (함께 바뀌는 것도 같이) */
+function exT(f, v, base) {
+  const T = Object.assign({}, base || S[TAB]); if (f == null) return T; T[f] = v;
+  if (f === 'vs') { const s = VSTYLES[+v][1]; T.mu = s.mu; T.lo = s.lo; T.cap = s.ca; }
+  if (f === 'use') { const u = USES.find(x => x.id === v), pr = u && (TAB === 'video' ? u.v : u.p); if (pr) Object.assign(T, pr); }
+  if (f === 'kind' && v !== 'auto' && KINDS[v]) { const K = KINDS[v], s = VSTYLES[K.vs][1]; T.vs = K.vs; T.mu = K.mu != null ? K.mu : s.mu; T.lo = K.lo != null ? K.lo : s.lo; T.cap = K.cap != null ? K.cap : s.ca; }
+  return T; }
+function exGrade(T) { if (T.pro !== '1') return null; const k = T.kind && T.kind !== 'auto' && KINDS[T.kind] ? T.kind : kindNow(TAB); return KINDS[k].grade; }
+/* 설정 T로 사진 3장짜리 짧은 영상 계획 + 그리는 함수 */
+function exBuild(items, T, size) {
+  const P = Object.assign({}, T, { per: TAB === 'photo' ? T.per : '2' }), o = outSize(P, items[0]), s = size / Math.max(o.W, o.H), W = Math.max(2, Math.round(o.W * s / 2) * 2), H = Math.max(2, Math.round(o.H * s / 2) * 2);
+  const plan = planPhotos(items, P, W, H), bk = { shop: SHARED.shop, kw: SHARED.kw };
+  if (!SHARED.kw.trim()) SHARED.kw = '갓 구운 화덕 피자, 오늘 들어온 생선, 진한 토마토 소스'; if (!SHARED.shop.trim()) SHARED.shop = '샘플 가게';
+  let cr; try { buildCaps(plan, items, P); cr = creditLines(P); } finally { SHARED.shop = bk.shop; SHARED.kw = bk.kw; }
+  const vs = VSTYLES[+P.vs][1];
+  const draw = makeFrameDrawer(plan, { fit: P.fit, look: LOOKS[+P.lo][1], vs, cap: CAPS[+P.cap][1], grade: exGrade(P), title: SHARED.shop.trim() || '샘플 가게', sub: '미리 보기', credits: cr });
+  return { plan, draw, W, H }; }
+/* 캔버스 c에 계속 돌아가는 미리 보기. whole이면 오프닝·엔딩까지 전체, 아니면 본편만 */
+function exLoop(c, B, whole) {
+  exStop(); c.width = B.W; c.height = B.H; const g = c.getContext('2d'), plan = B.plan, t0 = performance.now();
+  const loop = () => { if (!document.body.contains(c)) return; const a = whole ? 0 : plan.intro, len = whole ? plan.total : Math.max(1, plan.body), t = a + ((performance.now() - t0) / 1000) % len; try { B.draw(g, t); } catch (e) { } EX.raf = requestAnimationFrame(loop); }; loop(); }
+function exPanel(anchor, title, acts) {
+  exStop(); exSndStop(); if (!EX.box) { EX.box = document.createElement('div'); EX.box.id = 'exBox'; }
   const lab = anchor.closest('label') || anchor; const host = lab.closest('.row') || lab; host.after(EX.box);
-  EX.box.innerHTML = '<div class="exT"><b>예시: ' + esc(title) + '</b><button type="button" id="exX">닫기</button></div><canvas id="exC"></canvas><div class="exN" id="exN"></div>';
+  EX.box.innerHTML = '<div class="exT"><b>미리 보기: ' + esc(title) + '</b><button type="button" id="exX">닫기</button></div><canvas id="exC"></canvas><div class="exN" id="exN"></div>' + (acts ? '<div class="exA">' + acts + '</div>' : '');
   $('#exX').onclick = exClose; return $('#exC');
 }
-/* 스타일 예시: 고른 설정 그대로 사진 3장으로 짧은 영상을 그려서 계속 돌려 보여 준다 */
-async function exStyle(anchor, title, note, whole) {
-  const c = exPanel(anchor, title), items = await exPhotos(); if (!items.length) { $('#exN').textContent = '예시를 불러오지 못했습니다.'; return; }
-  const T = Object.assign({}, S[TAB], { per: TAB === 'photo' ? S.photo.per : '2' }), first = items[0], o = outSize(T, first), s = 440 / Math.max(o.W, o.H), W = Math.round(o.W * s / 2) * 2, H = Math.round(o.H * s / 2) * 2;
-  c.width = W; c.height = H;
-  const plan = planPhotos(items, T, W, H), bk = { shop: SHARED.shop, kw: SHARED.kw };
-  if (!SHARED.kw.trim()) SHARED.kw = '갓 구운 화덕 피자, 오늘 들어온 생선, 진한 토마토 소스'; if (!SHARED.shop.trim()) SHARED.shop = '샘플 가게';
-  buildCaps(plan, items, T); const cr = creditLines(T); SHARED.shop = bk.shop; SHARED.kw = bk.kw;
-  const vs = VSTYLES[+T.vs][1], grade = T.pro === '1' ? KINDS[kindNow(TAB)].grade : null;
-  const draw = makeFrameDrawer(plan, { fit: T.fit, look: LOOKS[+T.lo][1], vs, cap: CAPS[+T.cap][1], grade, title: '샘플 가게', sub: '예시 화면', credits: cr });
-  const g = c.getContext('2d'), t0 = performance.now();
-  $('#exN').textContent = note || ('지금 고른 영상 스타일 "' + VSTYLES[+T.vs][0] + '", 색감 "' + LOOKS[+T.lo][0] + '", 문구 "' + CAPS[+T.cap][0] + '"로 만든 모습입니다. 계속 돌아갑니다.');
-  const loop = () => { if (!EX.box || !document.body.contains(c)) return; const t0b = whole ? 0 : plan.intro, len = whole ? plan.total : Math.max(1, plan.intro + plan.body - t0b), t = t0b + ((performance.now() - t0) / 1000) % len; try { draw(g, t); } catch (e) { } EX.raf = requestAnimationFrame(loop); }; loop();
-}
-/* 슬로우 예시: 같은 장면을 왼쪽은 보통, 오른쪽은 고른 슬로우로 나란히 */
-async function exSlow(anchor, title) {
-  const c = exPanel(anchor, title), T = S.video;
-  if (T.slowMode === 'off') { c.width = 300; c.height = 60; const g = c.getContext('2d'); g.fillStyle = '#eee'; g.fillRect(0, 0, 300, 60); g.fillStyle = '#333'; g.font = '700 16px "Noto Sans KR"'; g.textAlign = 'center'; g.fillText('슬로우를 쓰지 않습니다', 150, 36); $('#exN').textContent = ''; return; }
-  $('#exN').textContent = '불러오는 중…';
+/* 스타일 미리 보기: 고른 설정 그대로 사진 3장으로 짧은 영상을 그려서 계속 돌려 보여 준다 */
+async function exStyle(anchor, title, note, whole, T, acts) {
+  const c = exPanel(anchor, title, acts), items = await exPhotos(); if (!items.length) { $('#exN').textContent = '미리 보기를 불러오지 못했습니다.'; return; }
+  T = T || S[TAB]; const B = exBuild(items, T, 440);
+  $('#exN').textContent = note || ('영상 스타일 "' + VSTYLES[+T.vs][0] + '", 색감 "' + LOOKS[+T.lo][0] + '", 문구 "' + CAPS[+T.cap][0] + '"로 만든 모습입니다. 계속 돌아갑니다.');
+  exLoop(c, B, whole); return c; }
+/* 슬로우 미리 보기: 같은 장면을 왼쪽은 보통, 오른쪽은 고른 슬로우로 나란히 */
+async function exSlowOn(c, T, noteEl) {
+  exStop();
+  if (T.slowMode === 'off') { c.width = 300; c.height = 60; const g = c.getContext('2d'); g.fillStyle = '#eee'; g.fillRect(0, 0, 300, 60); g.fillStyle = '#333'; g.font = '700 16px "Noto Sans KR"'; g.textAlign = 'center'; g.fillText('슬로우를 쓰지 않습니다', 150, 36); noteEl.textContent = '모든 장면이 보통 빠르기로 나옵니다.'; return; }
+  noteEl.textContent = '불러오는 중…';
   const mine = ITEMS.video.find(x => x.url), src = mine ? mine.url : 'samples/pizza_1.' + (typeof vidExt !== 'undefined' ? vidExt : 'mp4');
-  const [a, b] = await Promise.all([exVid(src), exVid(src)]); if (!a || !b) { $('#exN').textContent = '예시 영상을 불러오지 못했습니다.'; return; }
-  EX.vids = [a, b]; const rate = +T.slowRate, L = Math.min(+T.slowLen, (a.duration || 4) * .8), st = Math.max(0, (a.duration || 4) * .4 - L / 2);
+  const [a, b] = await Promise.all([exVid(src), exVid(src)]); if (!a || !b) { noteEl.textContent = '미리 보기 영상을 불러오지 못했습니다.'; return; }
+  if (!document.body.contains(c)) return; exStop();
+  EX.vids = [a, b]; const rate = +T.slowRate, L = Math.min(+T.slowLen, (a.duration || 4) * .8), st = Math.max(0, (a.duration || 4) * (T.slowMode === 'first' ? .15 : T.slowMode === 'last' ? .75 : .4) - L / 2);
   const W = 320, H = 200; c.width = W; c.height = H; const g = c.getContext('2d');
   a.playbackRate = 1; b.playbackRate = rate; a.currentTime = st; b.currentTime = st; a.play().catch(() => { }); b.play().catch(() => { });
-  $('#exN').textContent = '같은 ' + L + '초를 왼쪽은 보통 빠르기, 오른쪽은 ' + SLOW_RATE.find(x => x[0] === T.slowRate)[1] + '로 보여 줍니다. 완성 영상에서는 이 부분이 ' + (L / rate).toFixed(1) + '초 동안 천천히 흐르고, 원래 소리는 꺼지고 음악만 나옵니다. (' + SLOW_MODE.find(x => x[0] === T.slowMode)[1] + ')';
-  const half = (v, x, lab) => { g.save(); g.beginPath(); g.rect(x, 0, W / 2 - 2, H); g.clip(); g.fillStyle = '#000'; g.fillRect(x, 0, W / 2, H); drawMedia(g, v, v.videoWidth, v.videoHeight, W / 2 - 2, H, 'cover'); g.restore(); };
-  const loop = () => { if (!EX.box || !document.body.contains(c)) { exStop(); return; }
+  const where = { each: '영상마다 가운데 한 구간', last: '마지막 영상의 끝부분', first: '첫 영상의 앞부분', all: '모든 장면 전체', pick: '영상 칸에서 직접 고른 곳' }[T.slowMode] || '';
+  noteEl.textContent = (where ? where + '이(가) 슬로우가 됩니다. ' : '') + '같은 ' + L + '초를 왼쪽은 보통 빠르기, 오른쪽은 ' + SLOW_RATE.find(x => x[0] === String(T.slowRate))[1] + '로 보여 줍니다. 완성 영상에서는 이 부분이 ' + (L / rate).toFixed(1) + '초 동안 천천히 흐르고, 원래 소리는 꺼지고 음악만 나옵니다.';
+  const half = (v) => { g.save(); g.beginPath(); g.rect(0, 0, W / 2 - 2, H); g.clip(); g.fillStyle = '#000'; g.fillRect(0, 0, W / 2, H); drawMedia(g, v, v.videoWidth, v.videoHeight, W / 2 - 2, H, 'cover'); g.restore(); };
+  const loop = () => { if (!document.body.contains(c)) { exStop(); return; }
     if (a.currentTime > st + L || a.currentTime < st - .3) a.currentTime = st; if (b.currentTime > st + L || b.currentTime < st - .3) b.currentTime = st;
-    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    g.save(); g.translate(0, 0); half(a, 0); g.restore(); g.save(); g.translate(W / 2 + 2, 0); half(b, 0); g.restore();
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); half(a); g.save(); g.translate(W / 2 + 2, 0); half(b); g.restore();
     g.font = '800 15px "Noto Sans KR"'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, H - 28, W, 28); g.fillStyle = '#fff'; g.fillText('보통', W / 4, H - 9); g.fillStyle = '#ffd54f'; g.fillText('슬로우 ' + Math.round(1 / rate) + '배 느리게', W * .75, H - 9);
-    EX.raf = requestAnimationFrame(loop); }; loop();
-}
+    EX.raf = requestAnimationFrame(loop); }; loop(); }
+function exSlow(anchor, title, T) { const c = exPanel(anchor, title); exSlowOn(c, T || S.video, $('#exN')); }
+function exNote(f, val) {
+  return { cap: '문구 스타일 "' + val + '" 글자가 장면 위에 나오는 모습입니다. 글자 모양·색·나오는 움직임을 보세요.', tone: '문구 말투 "' + val + '"로 키워드가 바뀐 모습입니다.', lo: '색감 "' + val + '"을 입히고, 그 색감에 맞는 오프닝 컷도 맨 앞에 넣은 모습입니다.', pro: val + ': 카메라 움직임·색·가장자리 흐림이 어떻게 들어가는지 보세요.',
+    ar: '화면 모양 "' + val + '" 모습입니다.', fit: '맞추는 방법 "' + val + '": 사진·영상과 화면 모양이 다를 때 빈 곳을 어떻게 채우는지 보세요.', use: '"' + val + '"에 맞춘 모양·문구로 만든 모습입니다.', kb: '사진 움직임 "' + val + '" 모습입니다.', vs: '영상 스타일 "' + val + '"로 처음부터 끝까지 만든 모습입니다 (어울리는 색감·문구도 함께 바뀜).',
+    kind: '"' + val + '"(으)로 보고 어울리는 스타일·색감·문구로 만든 모습입니다.', mu: '음악 "' + val + '"을 10초 들려 드립니다 (만들 때마다 같은 풍의 다른 곡). 그림은 지금 설정으로 만든 모습입니다.', mvol: '음악 크기 "' + val + '"로 10초 들려 드립니다.',
+    beat: '박자 맞추기 "' + val + '": 켜면 장면이 음악 박자에 딱 맞춰 바뀝니다. 소리와 함께 들어 보세요.', per: '사진 한 장을 "' + val + '" 동안 보여 주는 빠르기입니다.', hl: '좋은 장면 골라 쓰기 "' + val + '": 켜면 영상에서 움직임이 많고 또렷한 곳을 먼저 씁니다. 그림은 지금 설정으로 만든 모습입니다.',
+    q: '화질 "' + val + '": 높을수록 또렷하지만 파일이 커집니다. 그림은 지금 설정으로 만든 모습입니다.', len: '완성 길이 "' + val + '"로 맞춥니다. 그림은 지금 설정으로 만든 모습입니다.', osnd: '원래 동영상 소리 "' + val + '". 그림은 지금 설정으로 만든 모습입니다.',
+    thumbAt: '썸네일 장면 "' + val + '"을 대표 그림으로 씁니다.', pout: '"' + val + '"을 만듭니다.', wm: '꾸민 사진 구석에 가게 이름을 "' + val + '".' }[f] || ''; }
 function exFor(f, el) {
-  if (!EX.on || (typeof ctl !== 'undefined' && ctl && !ctl.done)) return; // 만드는 중에는 예시를 띄우지 않음
+  if (!EX.on || (typeof ctl !== 'undefined' && ctl && !ctl.done)) return; // 만드는 중에는 미리 보기를 띄우지 않음
   const name = EX_FIELDS[f]; if (!name) return; const opt = el.options ? el.options[el.selectedIndex] : null, val = opt ? opt.textContent.replace(/^\d+\.\s*/, '') : '';
-  if (f === 'slowMode' || f === 'slowRate' || f === 'slowLen') { if (TAB === 'video') exSlow(el, name + ' "' + val + '"'); return; }
-  if (f === 'mu' || f === 'mvol') { exStyle(el, name + ' "' + val + '"', '음악은 소리라서 그림으로 보여 드릴 수 없습니다. 바로 옆 [▶ 듣기]를 누르면 10초 들어 볼 수 있습니다. 아래는 지금 설정 전체로 만든 모습입니다.'); return; }
-  const notes = { cap: '고른 문구 스타일 "' + val + '" 글자가 장면 위에 나오는 모습입니다. 글자 모양·색·나오는 움직임을 확인하세요.', tone: '문구 말투 "' + val + '"로 키워드가 바뀐 모습입니다.', lo: '고른 색감 "' + val + '" 그대로 입힌 모습입니다.', pro: val + ': 카메라 움직임·색·가장자리 흐림이 어떻게 들어가는지 보세요.', ar: '화면 모양 "' + val + '" 모습입니다.', use: '"' + val + '"에 맞춘 모양·문구로 만든 모습입니다.', kb: '사진 움직임 "' + val + '" 모습입니다.' };
-  exStyle(el, name + ' "' + val + '"', notes[f], f === 'vs' || f === 'use');
+  if (EX_SLOW.includes(f)) { if (TAB === 'video') exSlow(el, name + ' "' + val + '"'); return; }
+  exStyle(el, name + ' "' + val + '"', exNote(f, val), f === 'vs' || f === 'use' || f === 'lo' || f === 'kind');
 }
-document.addEventListener('change', e => { const el = e.target; if (!el || !el.id) return; if (el.id === 'exOn') return; if (EX_FIELDS[el.id]) setTimeout(() => exFor(el.id, el), 30); });
-$('#exOn').checked = EX.on; $('#exOn').addEventListener('change', e => { EX.on = e.target.checked; lsS('exOn', EX.on ? '1' : '0'); if (!EX.on) exClose(); else toast('이제 칸에서 하나를 고르면 바로 아래에 예시가 나옵니다.'); });
-/* 빠른 단추(슬로우·분위기)도 예시 */
+document.addEventListener('change', e => { const el = e.target; if (!el || !el.id) return; if (el.id === 'exOn') return; if (EX_FIELDS[el.id] && !EX.pk) setTimeout(() => exFor(el.id, el), 30); });
+$('#exOn').checked = EX.on; $('#exOn').addEventListener('change', e => { EX.on = e.target.checked; lsS('exOn', EX.on ? '1' : '0'); document.body.classList.toggle('nopk', !EX.on); if (!EX.on) exClose(); else toast('이제 칸을 누르면 목록 창이 열리고, 항목을 누를 때마다 미리 보기가 나옵니다.'); });
+document.body.classList.toggle('nopk', !EX.on);
+/* 슬로우 빠른 단추도 누르면 바로 미리 보기 (지시 22) */
 document.querySelectorAll('#slowQ button').forEach(b => b.addEventListener('click', () => { if (b.dataset.m !== 'more' && EX.on) setTimeout(() => exSlow($('#slowQ').closest('.slowbox'), '슬로우 모션 "' + b.textContent + '"'), 50); }));
+
+/* 음악 10초 들려주기 (미리 보기용) */
+async function exMusic(T, sec) { exSndStop(); const ac = getAC(); if (!ac || +T.mvol <= 0) return; try { const buf = await makeMusic(MUSIC[+T.mu], sec || 10, T.seed || 1); const s = ac.createBufferSource(), gn = ac.createGain(); gn.gain.value = Math.min(1, +T.mvol / .7 * .8); s.buffer = buf; s.connect(gn); gn.connect(ac.destination); s.start(); EX.snd = s; } catch (e) { } }
+
+/* ===== 목록 창 (지시 21·24): 항목마다 작은 그림, 누르면 위에 큰 미리 보기, [이걸로 고르기]로 확정 ===== */
+function pkBuild() {
+  const d = document.createElement('div'); d.id = 'pk'; d.innerHTML = '<div class="pkS" role="dialog"><div class="pkH"><b id="pkT"></b><button type="button" id="pkX">닫기</button></div>'
+    + '<div class="pkV"><canvas id="pkC"></canvas><div id="pkN"></div></div><div class="pkL" id="pkL"></div>'
+    + '<div class="pkB"><button type="button" id="pkNo">그대로 두기</button><button type="button" id="pkOk">이걸로 고르기</button></div></div>';
+  document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d) pkClose(); }); $('#pkX').onclick = pkClose; $('#pkNo').onclick = pkClose; return d; }
+function pkClose() { exStop(); exSndStop(); EX.thq = []; if (EX.pk && EX.pk.io) EX.pk.io.disconnect(); const d = $('#pk'); if (d) d.classList.remove('on'); document.body.classList.remove('pkOpen'); EX.pk = null; }
+async function pkShow(f, v) {
+  const P = EX.pk; if (!P) return; P.cur = v; const sel = P.sel, o = [...sel.options].find(x => x.value === v), val = o ? o.textContent.replace(/^\d+\.\s*/, '') : '';
+  $$('#pkL .pkR').forEach(r => r.classList.toggle('on', r.dataset.v === v)); $('#pkOk').textContent = v === sel.value ? '이걸로 고르기 (지금 고른 것)' : '이걸로 고르기: ' + val;
+  const T = exT(f, v), c = $('#pkC'), n = $('#pkN');
+  if (EX_SLOW.includes(f)) { exSlowOn(c, Object.assign({}, S.video, T), n); return; }
+  if (f === 'mu' || f === 'mvol' || f === 'beat') exMusic(T, 10);
+  const items = await exPhotos(); if (!EX.pk || EX.pk.cur !== v) return; if (!items.length) { n.textContent = '미리 보기를 불러오지 못했습니다.'; return; }
+  const B = exBuild(items, T, 360); n.textContent = exNote(f, val); exLoop(c, B, ['vs', 'use', 'lo', 'kind'].includes(f)); }
+/* 작은 그림: 한 장면만 그려서 넣는다. 화면에 보이는 줄만, 하나씩 차례로 */
+async function pkThumbRun() { if (EX.thBusy) return; EX.thBusy = true;
+  try { const items = await exPhotos();
+    while (EX.thq.length && EX.pk) { const { c, f, v } = EX.thq.shift(); if (!document.body.contains(c)) continue;
+      try { const B = exBuild(items, exT(f, v), 150), g = c.getContext('2d'); c.width = B.W; c.height = B.H; const t = B.plan.intro + Math.min(1.8, B.plan.body * .45); B.draw(g, Math.max(B.plan.intro, t - 1)); B.draw(g, t); } catch (e) { }
+      await new Promise(r => setTimeout(r, 16)); } } finally { EX.thBusy = false; } }
+function pkOpen(sel) {
+  const f = sel.id; if (!EX_FIELDS[f]) return; exClose(); const d = $('#pk') || pkBuild();
+  EX.pk = { f, sel, cur: sel.value }; $('#pkT').textContent = (sel.closest('label') && sel.closest('label').querySelector('span') ? sel.closest('label').querySelector('span').textContent : EX_FIELDS[f]);
+  const th = EX_THUMB.includes(f);
+  $('#pkL').innerHTML = [...sel.options].map(o => '<button type="button" class="pkR' + (th ? ' th' : '') + '" data-v="' + esc(o.value) + '">' + (th ? '<canvas width="2" height="2"></canvas>' : '') + '<span>' + esc(o.textContent) + '</span></button>').join('');
+  $$('#pkL .pkR').forEach(r => r.onclick = () => pkShow(f, r.dataset.v));
+  if (th && 'IntersectionObserver' in window) { EX.pk.io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { const r = e.target; EX.pk.io.unobserve(r); EX.thq.push({ c: r.querySelector('canvas'), f, v: r.dataset.v }); } }); pkThumbRun(); }, { root: $('#pkL') }); $$('#pkL .pkR').forEach(r => EX.pk.io.observe(r)); }
+  d.classList.add('on'); document.body.classList.add('pkOpen');
+  $('#pkOk').onclick = () => { const v = EX.pk ? EX.pk.cur : sel.value; pkClose(); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+  pkShow(f, sel.value); const on = $('#pkL .pkR.on'); if (on) setTimeout(() => on.scrollIntoView({ block: 'center' }), 30); }
+/* 칸 위에 투명한 덮개를 씌워서, 누르면 기본 목록 대신 미리 보기 목록 창이 열린다 ([고르면 예시 보기]를 끄면 원래 목록) */
+Object.keys(EX_FIELDS).forEach(id => { const sel = $('#' + id); if (!sel || sel.tagName !== 'SELECT') return;
+  const w = document.createElement('span'); w.className = 'pkW'; sel.parentNode.insertBefore(w, sel); w.appendChild(sel);
+  const cv = document.createElement('span'); cv.className = 'pkO'; cv.title = '눌러서 미리 보며 고르기'; w.appendChild(cv);
+  cv.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (typeof ctl !== 'undefined' && ctl && !ctl.done) { sel.focus(); return; } pkOpen(sel); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && EX.pk) pkClose(); });
+
+/* ===== 분위기 단추·자동 추천도 먼저 미리 보기 (지시 23) ===== */
+function exMood(title, note) {
+  if (!EX.on) return false; const box = $('#moodQ').closest('.slowbox');
+  exStyle(box, title, note, true, S[TAB], '<button type="button" class="btn red" id="exMake">✨ 이대로 만들기</button><button type="button" class="btn" id="exBack">원래 설정으로 되돌리기</button>').then(() => {
+    const mk = $('#exMake'), bk = $('#exBack'); if (mk) mk.onclick = () => { exClose(); if (!ITEMS[TAB].length) { toast('먼저 ①에서 ' + (TAB === 'video' ? '동영상' : '사진') + '을 고르거나 [🍝 샘플로 먼저 해 보기]를 누르세요.', 8000); return; } $('#bMake').click(); };
+    if (bk) bk.onclick = () => { if (MOOD_BK[TAB]) { S[TAB] = Object.assign({}, MOOD_BK[TAB]); MOOD_BK[TAB] = null; saveSet(); showTab(); $$('#moodQ button').forEach(x => x.classList.remove('on')); toast('분위기를 누르기 전 설정으로 되돌렸습니다.'); } exClose(); }; });
+  return true; }
+
+/* ===== 색감 맞춤 오프닝 컷 고르기 (지시 19·20): 컷마다 작은 움직이는 그림 + 체크로 빼기 ===== */
+const OPX = { raf: 0, vis: false };
+function opSync() {
+  const T = S[TAB], th = openTheme(T.lo), on = T.open !== '0', cuts = String(T.openCuts || '111'); $('#openOn').checked = on; $('#opName').textContent = OPEN_NAME[th] + ' (색감 "' + LOOKS[+T.lo][0] + '"에 맞춤)';
+  $$('#opCuts input').forEach((x, i) => { x.checked = cuts[i] !== '0'; x.disabled = !on; }); $('#opBox').classList.toggle('off', !on);
+  const n = on ? [...cuts].filter(x => x !== '0').length : 0; $('#opInfo').textContent = n ? '맨 앞에 컷 ' + n + '개 (' + (n * OPEN_LEN / 3).toFixed(1) + '초)가 들어갑니다. 체크를 끈 컷은 빠집니다.' : '오프닝 컷을 넣지 않습니다.'; }
+function opSave(cuts) { S[TAB].openCuts = cuts; if (!/1/.test(cuts)) S[TAB].open = '0'; else S[TAB].open = '1'; saveSet(); opSync(); try { preview(); } catch (e) { } }
+$('#openOn').addEventListener('change', e => { S[TAB].open = e.target.checked ? '1' : '0'; if (e.target.checked && !/1/.test(S[TAB].openCuts || '')) S[TAB].openCuts = '111'; saveSet(); opSync(); });
+$$('#opCuts input').forEach((x, i) => x.addEventListener('change', () => { const a = String(S[TAB].openCuts || '111').split(''); a[i] = x.checked ? '1' : '0'; opSave(a.join('')); }));
+$('#opNone').onclick = () => { S[TAB].open = '0'; saveSet(); opSync(); toast('오프닝 컷을 모두 뺐습니다.'); };
+$('#opAll').onclick = () => { S[TAB].open = '1'; opSave('111'); toast('오프닝 컷 3개를 모두 넣습니다.'); };
+$('#lo').addEventListener('change', () => setTimeout(opSync, 0)); $('#vs').addEventListener('change', () => setTimeout(opSync, 0));
+(function opAnim() { const cs = $$('#opCuts canvas'), t0 = performance.now(), cl = OPEN_LEN / 3;
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { OPX.vis = es.some(e => e.isIntersecting); }).observe($('#opBox')); else OPX.vis = true;
+  const loop = () => { if (OPX.vis && !document.hidden && !(typeof ctl !== 'undefined' && ctl && !ctl.done)) { const T = S[TAB], th = openTheme(T.lo), L = LOOKS[+T.lo][1], t = ((performance.now() - t0) / 1000) % cl;
+      cs.forEach((c, i) => { const g = c.getContext('2d'); try { drawOpening(g, c.width, c.height, i * cl + t, th); applyLook(g, c.width, c.height, L, t, false); } catch (e) { } }); }
+    OPX.raf = requestAnimationFrame(loop); }; loop(); })();
+opSync();
+
+/* ===== 슬로우로 흐르는 시간 고르기 (Ver0.25, 지시 25): 완성 영상에서 몇 초 동안 슬로우가 흐를지 + 얼마나 느리게, 고르면 바로 미리 보기 ===== */
+const SLOW_SECS = [1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
+function ensureOpt(sel, v, t) { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); } sel.value = v; }
+function slowSecSync() { const T = S.video, rate = +T.slowRate, out = +T.slowLen / rate, ss = $('#slowSec');
+  let best = SLOW_SECS[0]; SLOW_SECS.forEach(x => { if (Math.abs(x - out) < Math.abs(best - out)) best = x; }); ss.value = String(best); $('#qRate').value = String(T.slowRate);
+  $('#slowSecN').textContent = '원본 ' + (+T.slowLen) + '초를 ' + Math.round(1 / rate) + '배 느리게 → 완성 영상에서 ' + out.toFixed(1) + '초 동안 슬로우 (영상이 짧으면 그 영상 길이 안에서 맞춥니다)'; }
+$('#slowSec').innerHTML = SLOW_SECS.map(x => '<option value="' + x + '">' + x + '초</option>').join('');
+$('#qRate').innerHTML = SLOW_RATE.map(x => '<option value="' + x[0] + '">' + x[1].replace(/ \(.*\)/, '') + '</option>').join('');
+function slowSecSet() { const T = S.video, rate = +T.slowRate, sec = +$('#slowSec').value, len = Math.round(sec * rate * 100) / 100;
+  T.slowLen = String(len); ensureOpt($('#slowLen'), T.slowLen, len + '초'); $('#slowRate').value = String(T.slowRate); if (T.slowMode === 'off') { T.slowMode = 'each'; $('#slowMode').value = 'each'; try { slowChips(); } catch (e) { } }
+  saveSet(); slowSecSync(); if (EX.on) exSlow($('#slowQ').closest('.slowbox'), '슬로우 ' + sec + '초 · ' + Math.round(1 / rate) + '배 느리게'); }
+$('#slowSec').addEventListener('change', slowSecSet);
+$('#qRate').addEventListener('change', () => { const sec = +$('#slowSec').value; S.video.slowRate = $('#qRate').value; slowSecSet(); });
+['slowLen', 'slowRate', 'slowMode'].forEach(id => $('#' + id).addEventListener('change', () => setTimeout(slowSecSync, 0)));
+if (S.video.slowLen && ![...$('#slowLen').options].some(o => o.value === String(S.video.slowLen))) ensureOpt($('#slowLen'), String(S.video.slowLen), (+S.video.slowLen) + '초');
+slowSecSync();
+
+/* ===== 가게 이름·키워드를 넣을 곳 (Ver0.26, 지시 26): 처음·중간·마지막 체크, 고르면 미리 보기 ===== */
+function capAtSync() { const a = String(SHARED.capAt || '111'); $$('#capAt input').forEach(x => { x.checked = a[+x.dataset.i] !== '0'; });
+  const n = ['처음', '중간', '마지막'].filter((x, i) => a[i] !== '0'); $('#capAtN').textContent = n.length ? n.join('·') + '에 넣습니다.' + (a[0] !== '0' ? ' 처음 제목 화면에는 가게 이름과 키워드 몇 개가 함께 나옵니다.' : '') : '가게 이름·키워드를 넣지 않습니다 (장면 칸에 쓴 "이 장면 문구"도 빠집니다).'; }
+$$('#capAt input').forEach(x => x.addEventListener('change', () => { const a = String(SHARED.capAt || '111').split(''); a[+x.dataset.i] = x.checked ? '1' : '0'; SHARED.capAt = a.join(''); saveSet(); capAtSync(); try { preview(); } catch (e) { }
+  if (EX.on) { const n = ['처음', '중간', '마지막'].filter((y, i) => SHARED.capAt[i] !== '0'); exStyle($('#capAt'), '가게 이름·키워드 넣을 곳: ' + (n.join('·') || '넣지 않음'), '가게 이름·키워드가 ' + (n.length ? n.join('·') + '에' : '어디에도 안') + ' 들어간 모습입니다 (본편 처음부터 끝까지 돌아갑니다).', false); } }));
+capAtSync();

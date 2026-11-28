@@ -45,9 +45,11 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 async function makeMusic(style, len, seed, sampleRate) {
   let [name, bpm, cs, ls, prog, cInst, cPat, bInst, bPat, drum, lInst, dens, swing, meter, sev, key, rev, fx] = style;
   // Ver0.14 (지시 14): 같은 스타일이라도 곡 번호(seed)마다 다른 곡: 조·화음 진행·가락 밀도를 바꾼다 (빠르기는 그대로, 박자 맞추기 유지)
-  if (seed > 1) { const v = Math.floor(seed) - 1; key = (key + [0, 5, 7, 2, 9, 4, 10, 3][v % 8]) % 12;
-    const P = prog.slice(); if (v % 3 === 1) P.reverse(); else if (v % 3 === 2) P.push(P.shift()); if (v % 4 === 3 && P.length <= 4) prog = P.concat([P[0], P[2 % P.length], P[1 % P.length], P[P.length - 1]]); else prog = P;
-    dens = Math.max(.15, Math.min(.8, dens * [1, .8, 1.2, .9, 1.1][v % 5])); }
+  // Ver0.24 (지시 24): 곡 번호를 무작위로 받아 같은 풍 안에서 조·화음 순서·가락 밀도를 고루 바꾼다
+  if (seed > 1) { const V = rng(Math.floor(seed) * 2654435 + 977); key = (key + [0, 5, 7, 2, 9, 4, 10, 3, 1, 8, 6, 11][Math.floor(V() * 12)]) % 12;
+    let P = prog.slice(); const rot = Math.floor(V() * P.length); for (let i = 0; i < rot; i++) P.push(P.shift()); if (V() < .4) P.reverse();
+    if (V() < .35 && P.length <= 4) P = P.concat([P[0], P[2 % P.length], P[1 % P.length], P[P.length - 1]]); prog = P;
+    dens = Math.max(.15, Math.min(.8, dens * (.75 + V() * .5))); }
   const sr = sampleRate || 44100, total = Math.max(1, len) + 0.6;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const ac = new OAC(2, Math.ceil(sr * total), sr);
