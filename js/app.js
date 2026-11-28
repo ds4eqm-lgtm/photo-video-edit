@@ -506,3 +506,64 @@ applyLabels(); showTab(); drawJob();
 const fixTop = () => { $('#job').style.top = $('.top').offsetHeight + 'px'; }; fixTop(); addEventListener('resize', fixTop); setTimeout(fixTop, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !APP) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 window.PVE = { ITEMS, S, SHARED, planVideo, planPhotos, buildCaps, outSize, addFiles, runJob, RESULT, get ctl() { return ctl; } };
+
+/* ===== 말로 넣기 (Ver0.7, 지시 7): 키워드·가게 이름·올릴 글을 음성으로 ===== */
+const MIC = { rec: null, field: '', btn: null, base: '' };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+function micJoin(field, base, said) {
+  said = (said || '').trim(); if (!said) return base;
+  if (field === 'kw') {
+    said = said.replace(/\s*(쉼표|콤마|다음|그리고 다음)\s*/g, ', ').replace(/[.。]\s*/g, ', ').replace(/(,\s*)+/g, ', ').replace(/^,\s*|,\s*$/g, '');
+    if (!said) return base;
+    const b = base.replace(/[\s,]+$/, ''); return b ? b + ', ' + said : said;
+  }
+  if (field === 'shop') return said;
+  const b = base.replace(/\s+$/, ''); return b ? b + ' ' + said : said;
+}
+function micPut(field, text) {
+  const el = $('#' + field); el.value = text;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+window.pveVoice = (field, text) => { // 앱판: 모바일 폰 음성 입력 결과
+  const el = $('#' + field); if (!el) return;
+  document.querySelectorAll('.mic').forEach(b => b.classList.remove('on')); idle();
+  if (!text) { toast('말씀을 알아듣지 못했습니다. 🎤 단추를 다시 눌러 주세요.'); return; }
+  micPut(field, micJoin(field, el.value, text)); toast('넣었습니다: ' + text);
+};
+function micStop() { try { MIC.rec && MIC.rec.stop(); } catch (e) { } }
+function micStart(field, btn) {
+  const el = $('#' + field), name = { kw: '키워드', shop: '가게 이름', desc: '올릴 글' }[field];
+  if (MIC.rec) { const same = MIC.field === field; micStop(); if (same) return; }
+  if (APP && APP.listen) { // 안드로이드 앱판: 폰의 음성 입력 화면 사용
+    btn.classList.add('on'); job('말로 넣기 (' + name + ')', '말씀하세요', 50, '다 말하면 저절로 들어갑니다');
+    if (!APP.listen(field, { kw: '키워드를', shop: '가게 이름을', desc: '올릴 글을' }[field] + ' 말씀하세요')) { btn.classList.remove('on'); idle(); el.focus(); toast('이 폰에 음성 입력이 없습니다. 자판의 🎤 마이크 단추를 눌러 말씀하세요.'); }
+    return;
+  }
+  if (!SR) { el.focus(); toast('이 브라우저는 바로 받아쓰기가 안 됩니다. 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요. 크롬·엣지·삼성 인터넷·사파리에서는 이 단추로 됩니다.', 9000); return; }
+  const r = new SR(); r.lang = 'ko-KR'; r.interimResults = true; r.continuous = field !== 'shop'; r.maxAlternatives = 1;
+  MIC.rec = r; MIC.field = field; MIC.btn = btn; MIC.base = el.value; let fin = '';
+  btn.classList.add('on'); job('말로 넣기 (' + name + ')', '듣는 중… 말씀하세요', 30, '🎤 다시 누르면 멈춤');
+  r.onresult = e => {
+    let tmp = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) { fin = fin ? (field === 'kw' ? fin + ', ' + t.trim() : fin + ' ' + t.trim()) : t.trim(); } else tmp += t;
+    }
+    micPut(field, micJoin(field, MIC.base, (fin + ' ' + tmp).trim()));
+    job(null, tmp ? '받아 적는 중: ' + tmp : '듣는 중… 이어서 말씀하세요', fin ? 70 : 40);
+  };
+  r.onerror = e => {
+    const m = { 'not-allowed': '마이크 사용이 막혀 있습니다. 주소창 옆 자물쇠 → 마이크 → 허용으로 바꿔 주세요.', 'service-not-allowed': '마이크 사용이 막혀 있습니다. 주소창 옆 자물쇠 → 마이크 → 허용으로 바꿔 주세요.', 'no-speech': '말씀이 들리지 않았습니다. 🎤 단추를 다시 눌러 주세요.', 'audio-capture': '마이크를 찾지 못했습니다.', network: '받아쓰기는 인터넷이 필요합니다. 연결을 확인해 주세요.' }[e.error];
+    if (m) toast(m, 9000);
+  };
+  r.onend = () => {
+    btn.classList.remove('on'); if (MIC.rec === r) MIC.rec = null;
+    micPut(field, micJoin(field, MIC.base, fin)); idle();
+    if (fin) toast('넣었습니다: ' + fin);
+  };
+  try { r.start(); } catch (e) { MIC.rec = null; btn.classList.remove('on'); idle(); el.focus(); toast('받아쓰기를 시작하지 못했습니다. 글자판의 🎤 단추를 눌러 말씀하세요.'); }
+}
+document.querySelectorAll('.mic').forEach(b => {
+  b.parentElement.classList.add('hasmic');
+  b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); micStart(b.dataset.mic, b); });
+});
