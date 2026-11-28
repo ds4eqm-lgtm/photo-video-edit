@@ -646,7 +646,23 @@ async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = n
   if (/[?&]u=/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } })();
 checkUpd(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpd(); }); setInterval(() => checkUpd(), 10 * 60000);
 /* 앱판이 자기 새 판을 받을 때 진행을 알려 준다 */
-window.pveAppUpd = (stage, pct) => { job('앱판 새 판으로 바꾸기', stage, pct); if (pct >= 100) setTimeout(idle, 4000); };
+/* Ver0.42 (지시 42): 앱판 새 판 설치가 '출처를 알 수 없는 앱 설치' 허락이 꺼져서 막히면, 한글로 알려 주고 그 허락 화면을 바로 연다.
+   켜고 돌아오면 새 앱판은 저절로 설치하고, 예전 앱판(0.18 등)은 앱을 닫았다 다시 켜면 저절로 설치한다. */
+const ALLOW_URL = 'intent:package:kr.ds4eqm.photovideoedit#Intent;action=android.settings.MANAGE_UNKNOWN_APP_SOURCES;end';
+let allowAsked = false;
+function updKo(s) { s = String(s || '');
+  if (/unknown source/i.test(s)) return '새 판을 설치하지 못했습니다: 이 앱에 \'출처를 알 수 없는 앱 설치\' 허락이 꺼져 있어 안드로이드가 막았습니다. 위 [설치 허용 켜기]를 눌러 켜 주세요.';
+  return s.replace(/\(?INSTALL_FAILED_ABORTED[^)]*\)?/g, '(설치가 중간에 멈춤)').replace(/\(?INSTALL_FAILED_INSUFFICIENT_STORAGE[^)]*\)?/g, '(저장 공간 모자람)').replace(/\(?INSTALL_FAILED_UPDATE_INCOMPATIBLE[^)]*\)?/g, '(서명이 달라 덮어 설치 불가)'); }
+function allowBar(show) { let d = $('#allowBar'); if (!show) { if (d) d.remove(); return; } if (d) return;
+  d = document.createElement('div'); d.id = 'allowBar'; d.style.cssText = 'background:#ffe9e6;border-bottom:2px solid #e2553f;padding:10px 14px;font-size:15px;line-height:1.55';
+  d.innerHTML = '<b>📲 새 앱판을 설치하려면 한 번만 허락이 필요합니다</b><br>1) [설치 허용 켜기]를 누르면 설정 화면이 열립니다.<br>2) <b>"이 출처 허용"</b>(또는 "출처를 알 수 없는 앱 설치")을 켭니다.<br>3) ◀ 뒤로 돌아와 [앱 다시 켜기]를 누르면(또는 앱을 닫고 다시 켜면) 저절로 설치됩니다. 기록은 그대로입니다.'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn blue" id="allowGo">설치 허용 켜기</button><button class="btn" id="allowRe">앱 다시 켜기</button><button class="btn" id="allowApk">새 앱판 직접 받기</button></div>';
+  ($('#oldApp') || $('header.top')).after(d);
+  $('#allowGo').onclick = () => { allowAsked = true; try { APP.openUrl(ALLOW_URL); } catch (e) { toast('설정 > 애플리케이션 > 사진·동영상 자동 편집 > 출처를 알 수 없는 앱 설치 > 허용 을 켜 주세요.', 15000); } };
+  $('#allowRe').onclick = () => { try { if (APP.exit) { toast('앱을 닫습니다. 다시 켜면 새 판을 설치합니다.', 3000); setTimeout(() => APP.exit(), 1500); return; } } catch (e) { } toast('아래 ◀ 뒤로 단추를 눌러 앱을 닫고, 다시 켜 주세요. 켜면 저절로 새 판을 설치합니다.', 12000); };
+  $('#allowApk').onclick = () => { try { APP.openUrl(OFFICIAL + 'download/photo-video-edit.apk?v=' + VER); } catch (e) { location.href = OFFICIAL + 'download/photo-video-edit.apk'; } }; }
+window.pveAppUpd = (stage, pct) => { const blocked = /unknown source|출처를 알 수 없는/i.test(stage); job('앱판 새 판으로 바꾸기', updKo(stage), pct); if (blocked) allowBar(true); if (/허락을 받았습니다|설치 중|100%/.test(stage) && !blocked) allowBar(false); if (pct >= 100) setTimeout(idle, 4000); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && allowAsked && $('#allowBar')) toast('허락을 켜셨다면 [앱 다시 켜기]를 눌러 주세요. 다시 켜면 저절로 새 판을 설치합니다.', 10000); });
 
 /* ---------- 시작 ---------- */
 $('#ver').textContent = 'Ver' + VER;
