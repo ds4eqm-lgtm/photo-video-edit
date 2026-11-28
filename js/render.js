@@ -158,15 +158,40 @@ function pickMime() { if (typeof MediaRecorder === 'undefined') return ''; const
   for (const m of L) try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { } return ''; }
 
 /* 한 프레임 그리기 (녹화와 미리보기가 같이 씀) */
+function gradeFilter(G) { const f = []; if (G.s && G.s !== 1) f.push('saturate(' + G.s + ')'); if (G.c && G.c !== 1) f.push('contrast(' + G.c + ')'); if (G.b && G.b !== 1) f.push('brightness(' + G.b + ')'); return f.join(' '); }
+function makePro(W, H, PRO) {
+  let sm = null, smg = null, ec = null, ecg = null, mk = null;
+  if (PRO && (PRO.edge || PRO.glow)) { sm = mkCanvas(Math.max(8, Math.round(W / 10)), Math.max(8, Math.round(H / 10))); smg = sm.getContext('2d'); smg.imageSmoothingQuality = 'high';
+    ec = mkCanvas(W, H); ecg = ec.getContext('2d'); mk = mkCanvas(W, H); const mg = mk.getContext('2d'), R = Math.hypot(W, H) / 2, gr = mg.createRadialGradient(W / 2, H * .48, R * .28, W / 2, H * .48, R * .95);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.55, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); mg.fillStyle = gr; mg.fillRect(0, 0, W, H); }
+  /* 프로 마감 (Ver0.11): 맛있는 색·빛 번짐·가장자리 흐림(얕은 심도 느낌) */
+  return function proFinish(g) {
+    if (!PRO) return; g.save();
+    const tint = (c, a, op) => { if (!a) return; g.globalCompositeOperation = op || 'soft-light'; g.globalAlpha = Math.min(1, Math.abs(a) * 2.2); g.fillStyle = c; g.fillRect(0, 0, W, H); };
+    tint(PRO.warm > 0 ? 'rgb(255,150,60)' : 'rgb(80,140,255)', PRO.warm); tint('rgb(255,120,170)', PRO.pink); tint('rgb(0,150,160)', PRO.teal);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    if (sm) { smg.clearRect(0, 0, sm.width, sm.height); smg.drawImage(g.canvas, 0, 0, sm.width, sm.height);
+      if (PRO.glow) { g.globalCompositeOperation = 'screen'; g.globalAlpha = PRO.glow; g.drawImage(sm, 0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+      if (PRO.edge) { ecg.globalCompositeOperation = 'source-over'; ecg.clearRect(0, 0, W, H); ecg.drawImage(sm, 0, 0, W, H); ecg.globalCompositeOperation = 'destination-out'; ecg.drawImage(mk, 0, 0); g.globalAlpha = Math.min(1, PRO.edge * 1.4); g.drawImage(ec, 0, 0); g.globalAlpha = 1; } }
+    g.restore();
+  }
+}
 function makeFrameDrawer(plan, opt) {
   const { W, H } = plan, cur = mkCanvas(W, H), base = mkCanvas(W, H), snap = mkCanvas(W, H);
   const cg = cur.getContext('2d'), bg = base.getContext('2d'), sg = snap.getContext('2d');
   const L = opt.look || {}, VS = opt.vs || {}, filt = lookFilter(L), bars = Math.max(L.bars || 0, VS.ti === 'cinema' ? .07 : 0);
   let lastSeg = -1, trStart = 0;
-  function mediaFrame(s, local) {
+  const PRO = opt.grade || null, pf = PRO && FILTER_OK ? gradeFilter(PRO) : '', allF = [filt, pf].filter(x => x && x !== 'none').join(' ') || 'none';
+  const proFinish = makePro(W, H, PRO);
+  function mediaFrame(s, local, si) {
     cg.fillStyle = '#000'; cg.fillRect(0, 0, W, H);
-    if (s.kind === 'video') drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit);
-    else { const p = clamp(local / Math.max(.1, s.dur), 0, 1), z = s.kb.z0 + (s.kb.z1 - s.kb.z0) * p; drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit, z, s.kb.px * (p - .5) * 2, s.kb.py * (p - .5) * 2); }
+    if (s.kind === 'video' && PRO) { // 프로 카메라: 장면마다 천천히 밀고 들어가거나 옆으로 흐르기 (손떨림 가장자리도 가려짐)
+      const p = clamp(local / Math.max(.1, s.dur), 0, 1), e = p * p * (3 - 2 * p), slow = s.rate < 1 ? 1.4 : 1, k = si % 4;
+      const z = k === 1 ? 1.11 - .05 * e * slow : 1.05 + .06 * e * slow, dx = k === 2 ? (e - .5) * .9 : k === 3 ? (.5 - e) * .9 : 0;
+      const fill = opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1; // 모양이 다르면 크게 채워서 흐린 띠를 줄임
+      drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit, z * fill, dx, 0); }
+    else if (s.kind === 'video') drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit);
+    else { const p = clamp(local / Math.max(.1, s.dur), 0, 1), fill = PRO && opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1, z = (s.kb.z0 + (s.kb.z1 - s.kb.z0) * p) * fill; drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit, z, s.kb.px * (p - .5) * 2, s.kb.py * (p - .5) * 2); }
     if (s.rate < 1 && s.kind === 'video') { bg.globalAlpha = .6; bg.drawImage(cur, 0, 0); bg.globalAlpha = 1; } else bg.drawImage(cur, 0, 0);
   }
   return function draw(g, t) {
@@ -177,8 +202,8 @@ function makeFrameDrawer(plan, opt) {
     let si = plan.segs.findIndex(s => t >= s.t0 && t < s.t0 + s.dur); if (si < 0) si = t < intro ? 0 : plan.segs.length - 1;
     const s = plan.segs[si], local = t - s.t0;
     if (si !== lastSeg) { if (lastSeg !== -1) sg.drawImage(base, 0, 0); else { sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H); } trStart = t; lastSeg = si; }
-    mediaFrame(s, local);
-    g.filter = filt; g.drawImage(base, 0, 0);
+    mediaFrame(s, local, si);
+    g.filter = allF; g.drawImage(base, 0, 0);
     // 장면 바뀜
     const tr = VS.tr || 'fade', TD = tr === 'black' ? .7 : tr === 'cut' ? 0 : tr === 'whip' ? .3 : .45, p = TD ? clamp((t - trStart) / TD, 0, 1) : 1;
     if (p < 1 && (si > 0 || intro)) {
@@ -188,6 +213,7 @@ function makeFrameDrawer(plan, opt) {
       else if (tr === 'slide' || tr === 'whip') { const e = easeOut(p); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(snap, -e * W, 0); g.drawImage(base, W * (1 - e), 0); if (tr === 'whip') { g.globalAlpha = .35 * (1 - p); g.drawImage(base, W * (1 - e) - W * .06, 0); g.globalAlpha = 1; } }
     }
     g.filter = 'none';
+    proFinish(g);
     applyLook(g, W, H, L, t, false);
     drawFx(g, W, H, VS.fx, t, total);
     drawBars(g, W, H, bars);
@@ -281,9 +307,10 @@ function makeThumb(src, W, H, title, sub, cap) {
 }
 
 /* 꾸민 사진 한 장 */
-function decoratePhoto(img, sw, sh, W, H, fit, look, text, cap, wm) {
+function decoratePhoto(img, sw, sh, W, H, fit, look, text, cap, wm, grade) {
   const c = mkCanvas(W, H), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  g.filter = lookFilter(look || {}); drawMedia(g, img, sw, sh, W, H, fit); g.filter = 'none';
+  const lf = lookFilter(look || {}), gf = grade && FILTER_OK ? gradeFilter(grade) : ''; g.filter = [lf, gf].filter(x => x && x !== 'none').join(' ') || 'none'; const fill = grade && fit === 'blur' ? Math.min(Math.max(W / sw, H / sh) / Math.min(W / sw, H / sh), 1.5) : 1; drawMedia(g, img, sw, sh, W, H, fit, fill); g.filter = 'none';
+  if (grade) makePro(W, H, grade)(g);
   applyLook(g, W, H, look || {}, 0, true); drawBars(g, W, H, (look || {}).bars || 0);
   if (text) drawCaption(g, W, H, text, Object.assign({}, cap, { an: 'none' }), 9, 9, 1);
   if (wm) { const px = Math.min(W, H) * .03; g.save(); g.font = '700 ' + Math.round(px) + 'px "Noto Sans KR", sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.85)'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = px * .3; g.fillText(wm, W * .965, H * .975); g.restore(); }

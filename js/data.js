@@ -1,7 +1,7 @@
 /* 사진·동영상 자동 편집 - 고르는 목록 (음악 50, 영상 스타일 50, 화질 스타일 50, 문구 스타일 50, 화질 크기)
    음악은 모두 이 프로그램이 그 자리에서 직접 만드는 소리라서 저작권 걱정이 없습니다. */
 'use strict';
-const APP_VER = '0.7';
+const APP_VER = '0.16';
 
 /* 화질(크기·용량): 긴 쪽 픽셀, 동영상 비트레이트, 사진 긴 쪽, 사진 JPG 품질 */
 const QUALITY = [
@@ -15,8 +15,24 @@ const ASPECT = [
   { id: '16:9', n: '가로 16:9 (유튜브·TV)', w: 16, h: 9 },
   { id: '1:1', n: '정사각 1:1', w: 1, h: 1 },
   { id: '4:5', n: '세로 4:5 (네이버·인스타 사진)', w: 4, h: 5 },
+  { id: '4:3', n: '가로 4:3 (블로그·플레이스 사진)', w: 4, h: 3 },
   { id: 'orig', n: '처음 고른 것의 원래 모양 그대로', w: 0, h: 0 },
 ];
+/* 올릴 곳 (Ver0.9, 지시 9): 고르면 화질·화면 모양·완성 길이를 그 곳에 맞게 한 번에 맞춘다. 바꿔도 됨 */
+const USES = [
+  { id: 'place', n: '네이버 플레이스 (가게 소개·소식)', v: { q: 'np', ar: '9:16', len: '30' }, p: { q: 'np', ar: '4:3', pout: 'both' }, why: '플레이스는 모바일 폰으로 많이 봐서 세로 영상 30초, 사진은 가로 4:3, 가벼운 720p로 맞춥니다.' },
+  { id: 'receipt', n: '네이버 영수증 리뷰', v: { q: 'np', ar: '9:16', len: '15' }, p: { q: 'np', ar: '1:1', pout: 'photos' }, why: '영수증 리뷰는 짧을수록 끝까지 봐서 세로 15초, 사진은 목록에 네모로 보여서 1:1로 맞춥니다.' },
+  { id: 'blog', n: '네이버 블로그', v: { q: 'kt', ar: '16:9', len: '60' }, p: { q: 'kt', ar: '4:3', pout: 'photos' }, why: '블로그는 PC로도 많이 봐서 가로 16:9 1080p 60초, 사진은 가로 4:3 고화질로 맞춥니다.' },
+  { id: 'kakao', n: '카카오톡 고화질로 보내기', v: { q: 'kt', ar: '9:16', len: '30' }, p: { q: 'kt', ar: 'orig', pout: 'photos' }, why: '카톡은 모바일 폰 화면 가득 세로 1080p 30초, 사진은 원래 모양 그대로 고화질로 맞춥니다.' },
+  { id: 'kakaoL', n: '카카오톡 빨리 보내기 (가볍게)', v: { q: 'light', ar: '9:16', len: '15' }, p: { q: 'light', ar: 'orig', pout: 'photos' }, why: '데이터가 적게 들도록 480p 15초로 가볍게 맞춥니다.' },
+  { id: 'shorts', n: '유튜브 쇼츠·인스타 릴스', v: { q: 'yt', ar: '9:16', len: '30' }, p: { q: 'yt', ar: '9:16', pout: 'video' }, why: '쇼츠·릴스는 세로 9:16, 1080p 선명하게, 30초로 맞춥니다 (60초까지 됨).' },
+  { id: 'youtube', n: '유튜브 일반 영상', v: { q: 'yt', ar: '16:9', len: 'auto' }, p: { q: 'yt', ar: '16:9', pout: 'video' }, why: '유튜브 일반 영상은 가로 16:9 1080p로 맞춥니다.' },
+  { id: 'custom', n: '직접 고르기 (아래에서 하나씩)', v: null, p: null, why: '' },
+];
+
+/* 샘플 (Ver0.8, 지시 8): 위키미디어 커먼즈의 자유 이용 사진·영상 (출처는 samples/출처.txt) */
+const SAMPLES = typeof SAMPLE_LIST !== 'undefined' ? SAMPLE_LIST : [];
+
 const FIT = [
   { id: 'blur', n: '전체 보이기 (남는 곳은 흐린 배경)' },
   { id: 'cover', n: '화면 꽉 채우기 (가장자리 조금 잘림)' },
@@ -263,4 +279,4 @@ const SLOW_MODE = [
 const SLOW_LEN = [['0.5', '0.5초'], ['1', '1초'], ['1.5', '1.5초'], ['2', '2초'], ['3', '3초'], ['4', '4초'], ['5', '5초']];
 const SLOW_RATE = [['0.5', '2배 느리게 (0.5배속)'], ['0.33', '3배 느리게 (0.33배속)'], ['0.25', '4배 느리게 (0.25배속)']];
 
-if (typeof module !== 'undefined') module.exports = { APP_VER, QUALITY, ASPECT, FIT, MUSIC, LOOKS, VSTYLES, CAPS, TONES, SLOW_MODE, SLOW_LEN, SLOW_RATE };
+if (typeof module !== 'undefined') module.exports = { APP_VER, USES, QUALITY, ASPECT, FIT, MUSIC, LOOKS, VSTYLES, CAPS, TONES, SLOW_MODE, SLOW_LEN, SLOW_RATE };

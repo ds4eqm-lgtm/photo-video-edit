@@ -29,6 +29,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 #ver{background:#fff;color:var(--dark);border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700}
 #ttl{font-size:20px;font-weight:800;flex:1;min-width:150px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #bInst{background:#f59e0b;color:#1d1a17;border:0;border-radius:12px;padding:8px 12px;font-weight:800}
+#bClose{background:#3a332d;color:#fff;border:0;border-radius:12px;padding:8px 12px;font-weight:800}
 #online{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 .chip{background:#2b2520;border:1px solid #4a4038;color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .chip i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;animation:bl 2s infinite}
@@ -97,6 +98,8 @@ textarea{resize:vertical}
 #sheet.on{display:flex}
 #sbox{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
 #sbox h3{margin:0 0 8px}
+.slowbox{margin-top:10px;border:2px solid #f2a900;background:#fff8e6;border-radius:14px;padding:10px}.slowbox.off{border-color:#e5ddd3;background:#faf8f5}.sbt{font-weight:800;font-size:16px;margin-bottom:6px}.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{border:2px solid #e5ddd3;background:#fff;border-radius:999px;padding:8px 12px;font-size:15px;font-weight:700;cursor:pointer}.qchips button.on{background:#222;color:#fff;border-color:#222}
+.smp{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.smp button{border:2px solid #e5ddd3;border-radius:14px;background:#fff;padding:0 0 8px;overflow:hidden;text-align:left;cursor:pointer}.smp img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}.smp b{display:block;padding:6px 8px 0;font-size:15px}.smp small{display:block;padding:0 8px;color:#6b625a;font-size:12px}
 #qr{display:flex;justify-content:center;margin:8px 0}
 #qr img,#qr canvas{width:220px;height:220px}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:#f1ede8;border-radius:8px;padding:8px;word-break:break-all;user-select:all;-webkit-user-select:all}
@@ -114,9 +117,9 @@ textarea{resize:vertical}
 </head>
 <body>
 <header class="top">
-  <span id="ver">Ver0.7</span>
+  <span id="ver">Ver0.16</span>
   <b id="ttl" data-lbl="title">사진·동영상 자동 편집</b>
-  <button id="bInst" data-tip="바탕화면(모바일 폰은 홈 화면)에 필름 모양 아이콘을 만듭니다. 누르면 설치할지 묻고, 이어서 시작 화면 고정·컴퓨터 켤 때 같이 시작 등을 고를 수 있습니다.">바탕화면에 바로가기</button>
+  <button id="bClose" data-tip="프로그램을 닫습니다. 만들던 것이 있으면 먼저 알려 드립니다." style="margin-right:6px">✕ 앱 닫기</button><button id="bInst" data-tip="바탕화면(모바일 폰은 홈 화면)에 필름 모양 아이콘을 만듭니다. 누르면 설치할지 묻고, 이어서 시작 화면 고정·컴퓨터 켤 때 같이 시작 등을 고를 수 있습니다.">바탕화면에 바로가기</button>
   <div id="online"></div>
 </header>
 <div id="job">
@@ -133,7 +136,9 @@ textarea{resize:vertical}
   <section class="card">
     <h2 data-lbl="s1">① 갤러리에서 고르기</h2>
     <label class="pick" id="pickL"><input type="file" id="fileIn" multiple hidden><span id="pickT">＋ 동영상 고르기 (여러 개)</span></label>
+    <button class="btn" id="bSample" style="margin-top:8px;width:100%" data-tip="파스타·피자·인물·가게 실내 같은 샘플 사진·영상을 넣어서, 고른 스타일로 어떻게 만들어지는지 먼저 볼 수 있습니다. 샘플은 위키미디어 커먼즈의 자유 이용 자료입니다.">🍝 샘플로 먼저 해 보기 (음식·인물·배경 10가지)</button>
     <div id="items" class="grid"></div>
+    <div class="slowbox v-only"><div class="sbt">🎞 영화 같은 슬로우 모션</div><div id="slowQ" class="qchips"><button data-m="off">끄기</button><button data-m="each">영상마다 한 구간</button><button data-m="last">마지막 장면</button><button data-m="first">첫 장면</button><button data-m="all">전체 슬로우</button><button data-m="more">느리기·길이 ⑤로 ▾</button></div><div class="note" style="margin:6px 0 0">영상 칸마다 [이 영상 슬로우]를 눌러 장면을 직접 고를 수도 있습니다.</div></div>
     <div class="note" id="pickNote">원본 사진·동영상은 읽기만 하고 절대 바꾸지 않습니다. 만든 결과는 새 파일로 따로 저장됩니다.</div>
   </section>
 
@@ -148,6 +153,12 @@ textarea{resize:vertical}
 
   <section class="card">
     <h2 data-lbl="s3">③ 스타일 고르기 (각 50가지)</h2>
+    <div class="slowbox"><button class="btn blue" id="bReco" style="width:100%;margin-bottom:8px;font-size:17px" data-tip="고른 사진·영상의 내용을 보고 어울리는 분위기·음악·색감·문구를 골라 줍니다. 누를 때마다 다른 추천이 나옵니다. 바로 만들지는 않으니 마음에 들면 [✨ 자동으로 만들기]를 누르세요.">🪄 자동 추천 (누를 때마다 다른 추천)</button><div class="sbt">✨ 분위기 하나만 누르면 바로 만들기</div><div id="moodQ" class="qchips"></div><div class="note" style="margin:6px 0 0">누르면 음악·색감·문구·장면 넘김·슬로우를 그 분위기에 맞춰 정하고 곧바로 만듭니다. 마음에 안 드는 것만 아래에서 바꾸면 됩니다.</div></div>
+    <div class="row two" style="margin-top:10px">
+      <label class="f"><span data-lbl="fKind">찍은 내용 (음식·옷·화장품·수영복…)</span><select id="kind"></select></label>
+      <label class="f"><span data-lbl="fPro">프로 영상 마감</span><select id="pro"><option value="1">켜기 (카메라 움직임·맛있는 색·가장자리 흐림)</option><option value="0">끄기 (찍은 그대로에 가깝게)</option></select></label>
+    </div>
+    <div class="note" id="kindNote"></div>
     <div class="row two">
       <label class="f"><span data-lbl="fVs">영상 스타일 (분위기)</span><select id="vs"></select></label>
       <label class="f"><span data-lbl="fLo">영화 같은 화질 스타일 (색감)</span><select id="lo"></select></label>
@@ -161,14 +172,20 @@ textarea{resize:vertical}
       <label class="f"><span data-lbl="fCap">문구 스타일</span><select id="cap"></select></label>
       <label class="f"><span data-lbl="fMvol">음악 크기</span><select id="mvol"><option value="0">음악 없음</option><option value="0.35">작게</option><option value="0.7">보통</option><option value="1">크게</option></select></label>
     </div>
+    <div class="row two" style="margin-top:10px">
+      <label class="f"><span data-lbl="fBeat">음악 박자에 맞춰 자르기</span><select id="beat"><option value="1">켜기 (장면이 박자에 맞춰 바뀜)</option><option value="0">끄기</option></select></label>
+      <label class="f v-only"><span data-lbl="fHl">좋은 장면 골라 쓰기</span><select id="hl"><option value="1">켜기 (움직임 많고 또렷한 곳 먼저)</option><option value="0">끄기 (고르게 나눠 쓰기)</option></select></label>
+    </div>
     <div class="note">미리 보기 (첫 장면에 색감·문구를 입힌 모습)</div>
     <canvas id="pv" width="360" height="640"></canvas>
   </section>
 
   <section class="card">
-    <h2 data-lbl="s4">④ 화질·크기</h2>
+    <h2 data-lbl="s4">④ 올릴 곳·화질·크기</h2>
+    <label class="f"><span data-lbl="fUse">어디에 올릴지 (고르면 화질·모양·길이를 그곳에 맞게 맞춤)</span><select id="use"></select></label>
+    <div class="note" id="useWhy"></div>
     <div class="row two">
-      <label class="f"><span data-lbl="fQ">화질 (어디에 올릴지)</span><select id="q"></select></label>
+      <label class="f"><span data-lbl="fQ">화질</span><select id="q"></select></label>
       <label class="f"><span data-lbl="fAr">화면 모양</span><select id="ar"></select></label>
       <label class="f"><span data-lbl="fFit">맞추는 방법</span><select id="fit"></select></label>
       <label class="f v-only"><span data-lbl="fLen">완성 길이</span><select id="len"><option value="auto">자동 (최대 60초)</option><option value="15">15초</option><option value="30">30초</option><option value="45">45초</option><option value="60">60초 (쇼츠 최대)</option><option value="90">90초</option><option value="full">원본 전체 길이</option></select></label>
@@ -182,7 +199,7 @@ textarea{resize:vertical}
   </section>
 
   <section class="card v-only">
-    <h2 data-lbl="s5">⑤ 슬로우 비디오</h2>
+    <h2 data-lbl="s5">⑤ 영화 같은 슬로우 모션 (자세히)</h2>
     <div class="row two">
       <label class="f"><span data-lbl="fSm">어디를 슬로우로</span><select id="slowMode"></select></label>
       <label class="f"><span data-lbl="fSl">원본에서 자를 길이</span><select id="slowLen"></select></label>
@@ -239,9 +256,11 @@ textarea{resize:vertical}
 <div id="sheet"><div id="sbox"></div></div>
 <div id="menu"></div>
 <div id="upd"><div class="bx"><div id="updT" style="font-size:18px;font-weight:800">새 판으로 바꾸는 중</div><div class="bar" style="margin-top:12px"><i id="updB"></i></div><div id="updS" class="note" style="color:#d6cfc7"></div></div></div>
-<script src="js/data.js?v=07"></script>
-<script src="js/music.js?v=07"></script>
-<script src="js/render.js?v=07"></script>
-<script src="js/app.js?v=07"></script>
+<script src="samples/samples.js?v=16"></script>
+<script src="js/data.js?v=16"></script>
+<script src="js/sense.js?v=16"></script>
+<script src="js/music.js?v=16"></script>
+<script src="js/render.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

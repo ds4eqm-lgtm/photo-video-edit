@@ -44,7 +44,9 @@ function job(name, stage, pct, next) { if (name != null) { if (name !== JOB.name
 function drawJob() {
   const n = JOB.name;
   $('#jobT').textContent = n ? '지금 하는 일: ' + n + (JOB.stage ? ' · 지금 단계: ' + JOB.stage : '') : '지금 하는 일: 없음 (기다리는 중)';
-  const p = Math.max(0, Math.min(100, JOB.pct || 0)); $('#jobP').textContent = (n ? p.toFixed(p < 100 && p % 1 ? 1 : 0) : 0) + '%'; $('#jobB').style.width = (n ? p : 0) + '%';
+  const p = Math.max(0, Math.min(100, JOB.pct || 0)); // pct가 -1이면 % 없이 하는 일 (예: 말로 넣기 듣는 중)
+  if (n && JOB.pct < 0) { $('#jobP').textContent = '🎤'; $('#jobB').style.width = '100%'; $('#jobB').style.opacity = (Date.now() / 1000 | 0) % 2 ? '.35' : '.8'; }
+  else { $('#jobP').textContent = (n ? p.toFixed(p < 100 && p % 1 ? 1 : 0) : 0) + '%'; $('#jobB').style.width = (n ? p : 0) + '%'; $('#jobB').style.opacity = '1'; }
   const q = queue.length ? ' · 끝나면 이어서: ' + queue.map(j => j.label).join(', ') : (JOB.next ? ' · 끝나면 이어서: ' + JOB.next : '');
   $('#jobS').textContent = n ? Math.round((Date.now() - JOB.t0) / 1000) + '초 지남' + (ctl && ctl.paused ? ' · 잠깐 멈춤' : ' · 동작 중') + q : '사진·동영상을 골라 [자동으로 만들기]를 누르세요';
   $('#jobBtns').style.display = ctl && !ctl.done ? 'flex' : 'none'; $('#jPause').textContent = ctl && ctl.paused ? '▶ 이어서 만들기' : '⏸ 잠깐 멈춤';
@@ -54,10 +56,13 @@ function idle() { JOB.name = ''; JOB.stage = ''; JOB.pct = 0; JOB.next = ''; dra
 
 /* ---------- 상태 ---------- */
 const DEF = {
-  video: { tone: 0, q: 'np', ar: '9:16', fit: 'blur', vs: 0, lo: 2, mu: 18, cap: 8, mvol: '0.7', len: 'auto', osnd: '0.35', thumbAt: 'auto', slowMode: 'off', slowLen: '1', slowRate: '0.33', seed: 1 },
-  photo: { tone: 0, q: 'np', ar: 'orig', fit: 'blur', vs: 2, lo: 9, mu: 0, cap: 4, mvol: '0.7', per: '3', kb: 'normal', pout: 'both', wm: '1', seed: 1 },
+  video: { tone: 0, q: 'np', ar: '9:16', fit: 'blur', vs: 0, lo: 2, mu: 18, cap: 8, mvol: '0.7', len: 'auto', osnd: '0.35', thumbAt: 'auto', slowMode: 'each', slowLen: '1', slowRate: '0.33', seed: 1, use: 'custom', beat: '1', hl: '1', kind: 'auto', pro: '1' },
+  photo: { tone: 0, q: 'np', ar: 'orig', fit: 'blur', vs: 2, lo: 9, mu: 0, cap: 4, mvol: '0.7', per: '3', kb: 'normal', pout: 'both', wm: '1', seed: 1, use: 'custom', beat: '1', kind: 'auto', pro: '1' },
 };
 let S = ld('set', null) || {}; for (const k of ['video', 'photo']) S[k] = Object.assign({}, DEF[k], S[k] || {});
+function applyUse(tab, id) { const u = USES.find(x => x.id === id); if (!u) return; S[tab].use = id; const pr = tab === 'video' ? u.v : u.p; if (pr) Object.assign(S[tab], pr); }
+{ const sv0 = ld('set', null) || {}; for (const k of ['video', 'photo']) if (!sv0[k]) applyUse(k, 'place'); }
+{ const sv0 = ld('set', null) || {}; if (sv0.video && !sv0.video.v10 && S.video.slowMode === 'off') S.video.slowMode = 'each'; S.video.v10 = 1; } // 0.10: 슬로우 모션을 기본으로 켬 (한 번만) // 처음 쓰는 분은 네이버 플레이스에 맞춰 시작, 전에 쓰던 분은 고른 그대로(직접 고르기)
 let SHARED = Object.assign({ shop: '', kw: '', place: '', name: '' }, ld('shared', {}));
 let TAB = (location.hash || '').replace('#', '') === 'photo' || new URLSearchParams(location.search).get('app') === 'photo' ? 'photo' : 'video';
 const ITEMS = { video: [], photo: [] };
@@ -72,17 +77,21 @@ fillSel('vs', VSTYLES, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
 fillSel('lo', LOOKS, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
 fillSel('mu', MUSIC, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
 fillSel('cap', CAPS, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
+fillSel('use', USES, x => x.id, x => x.n);
+fillSel('kind', [['auto', '알아서 (사진·영상을 보고 알아봄)'], ...Object.entries(KINDS).map(([k, v]) => [k, v.n])], x => x[0], x => x[1]);
 fillSel('q', QUALITY, x => x.id, x => x.n);
 fillSel('ar', ASPECT, x => x.id, x => x.n);
 fillSel('fit', FIT, x => x.id, x => x.n);
 fillSel('slowMode', SLOW_MODE, x => x[0], x => x[1]);
 fillSel('slowLen', SLOW_LEN, x => x[0], x => x[1]);
 fillSel('slowRate', SLOW_RATE, x => x[0], x => x[1]);
-const TAB_FIELDS = ['tone', 'q', 'ar', 'fit', 'vs', 'lo', 'mu', 'cap', 'mvol', 'len', 'osnd', 'thumbAt', 'slowMode', 'slowLen', 'slowRate', 'per', 'kb', 'pout', 'wm'];
+const TAB_FIELDS = ['use', 'beat', 'hl', 'kind', 'pro', 'tone', 'q', 'ar', 'fit', 'vs', 'lo', 'mu', 'cap', 'mvol', 'len', 'osnd', 'thumbAt', 'slowMode', 'slowLen', 'slowRate', 'per', 'kb', 'pout', 'wm'];
+function useWhy() { const u = USES.find(x => x.id === S[TAB].use); $('#useWhy').textContent = u && u.why ? '맞춘 내용: ' + u.why + ' 아래에서 바꾸면 "직접 고르기"가 됩니다.' : '화질·모양·길이를 아래에서 직접 고릅니다.'; }
+function slowChips() { const m = S.video.slowMode; document.querySelectorAll('#slowQ button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); $('.slowbox').classList.toggle('off', m === 'off'); }
 function showTab() {
   $$('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
   $$('.v-only').forEach(e => e.classList.toggle('hide', TAB !== 'video')); $$('.p-only').forEach(e => e.classList.toggle('hide', TAB !== 'photo'));
-  const T = S[TAB]; for (const f of TAB_FIELDS) { const e = $('#' + f); if (e && T[f] != null) e.value = String(T[f]); }
+  const T = S[TAB]; for (const f of TAB_FIELDS) { const e = $('#' + f); if (e && T[f] != null) e.value = String(T[f]); } useWhy(); slowChips();
   $('#shop').value = SHARED.shop; $('#kw').value = SHARED.kw; $('#place').value = SHARED.place; $('#myName').value = SHARED.name;
   $('#pickT').textContent = TAB === 'video' ? '＋ 동영상 고르기 (여러 개)' : '＋ 사진 고르기 (여러 장)';
   $('#fileIn').accept = TAB === 'video' ? 'video/*' : 'image/*';
@@ -90,12 +99,18 @@ function showTab() {
   try { history.replaceState(null, '', location.pathname + location.search + '#' + TAB); } catch (e) { }
 }
 for (const f of TAB_FIELDS) { const e = $('#' + f); if (!e) continue; e.addEventListener('change', () => { S[TAB][f] = e.value;
-  if (f === 'vs') { const v = VSTYLES[+e.value][1]; S[TAB].mu = v.mu; S[TAB].lo = v.lo; S[TAB].cap = v.cap; $('#mu').value = v.mu; $('#lo').value = v.lo; $('#cap').value = v.cap; toast('어울리는 음악·화질 스타일·문구 스타일도 함께 골랐습니다. 따로 바꿔도 됩니다.'); }
+  if (f === 'use') { applyUse(TAB, e.value); for (const g of ['q', 'ar', 'len', 'pout']) if ($('#' + g)) $('#' + g).value = String(S[TAB][g]); const u = USES.find(x => x.id === e.value); if (u && u.why) toast(u.n + '에 맞췄습니다. ' + u.why); }
+  if (['q', 'ar', 'len', 'pout'].includes(f) && S[TAB].use !== 'custom') { const u = USES.find(x => x.id === S[TAB].use), pr = u && (TAB === 'video' ? u.v : u.p); if (pr && pr[f] != null && String(pr[f]) !== e.value) { S[TAB].use = 'custom'; $('#use').value = 'custom'; } }
+  useWhy(); slowChips(); try { kindInfo(); } catch (x) { }
+  if (f === 'vs') { const v = VSTYLES[+e.value][1]; S[TAB].mu = v.mu; S[TAB].lo = v.lo; S[TAB].cap = v.ca; $("#mu").value = v.mu; $("#lo").value = v.lo; $("#cap").value = v.ca; toast('어울리는 음악·화질 스타일·문구 스타일도 함께 골랐습니다. 따로 바꿔도 됩니다.'); }
   saveSet(); preview(); }); }
 for (const f of ['shop', 'kw', 'place']) $('#' + f).addEventListener('input', e => { SHARED[f] = e.target.value; saveSet(); if (f !== 'place') preview(); });
 $('#myName').addEventListener('change', e => { SHARED.name = e.target.value.trim(); saveSet(); beat(); });
 $$('nav.tabs button').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; showTab(); }));
 
+document.querySelectorAll('#slowQ button').forEach(b => b.addEventListener('click', () => { if (b.dataset.m === 'more') { $('#slowMode').closest('section').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  S.video.slowMode = b.dataset.m; $('#slowMode').value = b.dataset.m; saveSet(); slowChips(); drawItems();
+  toast(b.dataset.m === 'off' ? '슬로우 모션을 껐습니다.' : '영화 같은 슬로우 모션: ' + SLOW_MODE.find(x => x[0] === b.dataset.m)[1] + ' (' + SLOW_RATE.find(x => x[0] === S.video.slowRate)[1] + '). 만든 영상에서 그 부분이 천천히 흐르고 원래 소리는 꺼집니다.'); }));
 /* ---------- 갤러리에서 고르기 ---------- */
 $('#fileIn').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; await addFiles(files, TAB); });
 async function addFiles(files, tab) {
@@ -104,12 +119,15 @@ async function addFiles(files, tab) {
   let n = 0, bad = 0;
   for (const f of files) {
     const it = { id: Math.random().toString(36).slice(2), kind: tab === 'video' ? 'video' : 'image', file: f, name: f.name, url: URL.createObjectURL(f), cap: '', slow: false, slowAt: 50 };
-    try { if (it.kind === 'video') await loadVideo(it); else await loadImage(it); list.push(it); }
+    try { if (it.kind === 'video') { await loadVideo(it); list.push(it); if (tab === TAB) drawItems();
+        await scanVideo(it, p => { if (!wasBusy) job(name0, (n + 1) + ' / ' + files.length + ' · 좋은 장면 찾는 중 ' + Math.round(p * 100) + '%', (n + p) / files.length * 100); }); }
+      else { await loadImage(it); list.push(it); } }
     catch (x) { bad++; URL.revokeObjectURL(it.url); }
     n++; if (!wasBusy) job(name0, n + ' / ' + files.length, n / files.length * 100);
     if (tab === TAB) drawItems();
   }
   if (!wasBusy) idle();
+  if (n - bad > 0) senseAfter(tab);
   if (bad) toast(bad + '개는 이 브라우저가 열 수 없는 형식이라 뺐습니다 (예: 아이폰 HEIC 사진을 안드로이드에서 열 때). 원본은 그대로입니다.', 9000);
   preview();
 }
@@ -117,6 +135,28 @@ function loadVideo(it) { return new Promise((res, rej) => { const v = document.c
   const to = setTimeout(() => rej(new Error('timeout')), 20000);
   v.onloadedmetadata = () => { it.dur = isFinite(v.duration) ? v.duration : 0; it.sw = v.videoWidth; it.sh = v.videoHeight; const tt = Math.min(1, it.dur / 3); v.onseeked = () => { clearTimeout(to); v.onseeked = null; it.thumb = snapThumb(v, it.sw, it.sh); it.el = v; res(); }; try { v.currentTime = tt; } catch (e) { v.onseeked(); } };
   v.onerror = () => { clearTimeout(to); rej(new Error('err')); }; }); }
+/* 좋은 장면 찾기 (Ver0.9): 영상을 작게 여러 번 들여다보고 움직임·또렷함·밝기로 점수를 매긴다.
+   원본은 읽기만 한다. 자동 편집 앱들이 '하이라이트 자동 고르기'로 하는 일과 같은 방식 */
+async function scanVideo(it, onp) {
+  const v = it.el, d = it.dur; if (!v || !(d > 1.5)) return; const n = Math.max(8, Math.min(40, Math.round(d * 2))), w = 64, h = 36;
+  const c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); let prev = null; const sc = [];
+  const seek = t => new Promise(r => { const to = setTimeout(r, 1500); v.onseeked = () => { clearTimeout(to); v.onseeked = null; r(); }; try { v.currentTime = t; } catch (e) { clearTimeout(to); r(); } });
+  try {
+    for (let k = 0; k < n; k++) { const t = (k + .5) * d / n; await seek(t); g.drawImage(v, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;
+      const L = new Float32Array(w * h); let br = 0; for (let i = 0; i < w * h; i++) { L[i] = px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11; br += L[i]; } br /= w * h;
+      let sh = 0; for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) sh += Math.abs(L[y * w + x] - L[y * w + x - 1]); sh /= w * h;
+      let mo = 0; if (prev) { for (let i = 0; i < w * h; i++) mo += Math.abs(L[i] - prev[i]); mo /= w * h; } prev = L;
+      sc.push({ t, mo, sh, br }); onp && onp((k + 1) / n); }
+    if (sc.length > 1) sc[0].mo = sc[1].mo;
+    const mx = k => Math.max(1e-6, ...sc.map(x => x[k]));
+    const mM = mx('mo'), mS = mx('sh'); sc.forEach(x => { const dark = x.br < 40 ? (40 - x.br) / 40 : 0, blown = x.br > 235 ? (x.br - 235) / 20 : 0;
+      const mo = x.mo / mM, shake = mo > .85 ? (mo - .85) * 2 : 0; x.s = mo * .5 + (x.sh / mS) * .5 - dark * .6 - blown * .3 - shake * .4; });
+    it.sc = sc;
+  } catch (e) { it.sc = null; } // 읽을 수 없으면 고르게 나눠 쓴다
+  await seek(Math.min(1, d / 3));
+}
+function sceneScore(it, a, b) { const sc = it.sc; if (!sc) return 0; let s = 0, n = 0; for (const x of sc) if (x.t >= a - .25 && x.t <= b + .25) { s += x.s; n++; }
+  if (!n) { let best = sc[0]; for (const x of sc) if (Math.abs(x.t - (a + b) / 2) < Math.abs(best.t - (a + b) / 2)) best = x; return best.s; } return s / n; }
 function loadImage(it) { return new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => { it.sw = im.naturalWidth; it.sh = im.naturalHeight; it.el = im; it.thumb = snapThumb(im, it.sw, it.sh); res(); }; im.onerror = () => rej(new Error('img')); im.src = it.url; }); }
 function snapThumb(el, sw, sh) { const c = mkCanvas(240, 240), g = c.getContext('2d'); const s = Math.max(240 / sw, 240 / sh); try { g.drawImage(el, (240 - sw * s) / 2, (240 - sh * s) / 2, sw * s, sh * s); } catch (e) { } return c.toDataURL('image/jpeg', .7); }
 function fmtT(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
@@ -181,7 +221,13 @@ function planVideo(items, T, W, H) {
     if (nx.length === open.length) { for (const i of nx) { alloc[i] += share; } left = 0; } open = nx; }
   const cutsFrom = (a, b, amount, r, clip, out) => { const len = b - a; if (amount <= .05 || len <= .05) return; const src = amount * r;
     if (src >= len - .05) { out.push({ start: a, src: len, rate: r, clip }); return; }
-    const k = Math.max(1, Math.ceil(amount / maxCut)), each = src / k, gap = (len - src) / (k + 1);
+    const k = Math.max(1, Math.ceil(amount / maxCut)), each = src / k, gap = (len - src) / (k + 1), it = items[clip];
+    if (T.hl === '1' && it.sc && len - src > .5) { // 좋은 장면 먼저: 점수가 높은 곳부터 겹치지 않게 k곳
+      const pick = [], st = Math.max(.1, each / 4);
+      for (let j = 0; j < k; j++) { let bs = -1e9, bt = -1;
+        for (let t = a; t <= b - each + 1e-6; t += st) { if (pick.some(p => t < p + each && p < t + each)) continue; const v = sceneScore(it, t, t + each); if (v > bs) { bs = v; bt = t; } }
+        if (bt < 0) break; pick.push(bt); }
+      if (pick.length === k) { pick.sort((x, y) => x - y).forEach(t => out.push({ start: t, src: each, rate: r, clip })); return; } }
     for (let j = 0; j < k; j++) out.push({ start: a + gap * (j + 1) + each * j, src: each, rate: r, clip }); };
   const segs = [];
   items.forEach((it, i) => { const d = durs[i], a = alloc[i]; if (a <= .05) return; const out = [];
@@ -192,10 +238,20 @@ function planVideo(items, T, W, H) {
       cutsFrom(0, ss, normal * before / tot, 1, i, out); out.push({ start: ss, src: Ls, rate, clip: i, slow: true }); cutsFrom(ss + Ls, d, normal * after / tot, 1, i, out); }
     else cutsFrom(0, d, a, 1, i, out);
     out.sort((x, y) => x.start - y.start).forEach(c => segs.push(Object.assign(c, { kind: 'video', el: it.el, sw: it.sw, sh: it.sh, dur: c.src / c.rate }))); });
+  if (T.beat === '1' && +T.mvol > 0) beatSnap(segs, T, VS, (i) => durs[i]);
   return finishPlan(segs, VS, W, H);
 }
+/* 박자 맞추기 (Ver0.9): 장면이 바뀌는 순간을 음악 박자 위에 놓는다. 끝나는 시각을 누적으로 반올림해서 전체 길이는 거의 그대로 */
+function beatUnit(T, VS) { const bpm = MUSIC[+T.mu][1], b = 60 / bpm; let u = b; while (u < .55 * Math.max(.6, VS.pace || 1)) u *= 2; return u; }
+function beatSnap(segs, T, VS, clipDur) {
+  if (!segs.length) return; const u = beatUnit(T, VS), intro = VS.ti === 'cinema' ? 3.2 : 0; let t = intro, want = intro;
+  segs.forEach(sg => { want += sg.dur; let end = Math.round(want / u) * u; if (end - t < u * .75) end = t + u; let nd = end - t;
+    const d = clipDur ? clipDur(sg.clip) : Infinity, need = nd * sg.rate;
+    if (need > d) { nd = Math.max(u, Math.floor(d / sg.rate / u) * u); if (nd * sg.rate > d) nd = d / sg.rate; }
+    sg.src = nd * sg.rate; if (sg.start + sg.src > d) sg.start = Math.max(0, d - sg.src); sg.dur = nd; sg.beat = true; t += nd; });
+}
 function planPhotos(items, T, W, H) {
-  const VS = VSTYLES[+T.vs][1], per = +T.per, amp = T.kb === 'none' ? 0 : T.kb === 'vslow' ? .03 : T.kb === 'slow' ? .06 : .12;
+  const VS = VSTYLES[+T.vs][1], per = (T.beat === '1' && +T.mvol > 0) ? Math.max(beatUnit(T, VS), Math.round(+T.per / beatUnit(T, VS)) * beatUnit(T, VS)) : +T.per, amp = T.kb === 'none' ? 0 : T.kb === 'vslow' ? .03 : T.kb === 'slow' ? .06 : .12;
   const segs = items.map((it, i) => ({ kind: 'image', el: it.el, sw: it.sw, sh: it.sh, start: 0, src: per, rate: 1, dur: per, clip: i,
     kb: { z0: i % 2 ? 1 + amp : 1, z1: i % 2 ? 1 : 1 + amp, px: amp ? (i % 3 - 1) * .6 : 0, py: amp ? ((i + 1) % 3 - 1) * .4 : 0 } }));
   return finishPlan(segs, VS, W, H);
@@ -221,7 +277,7 @@ function buildCaps(plan, items, T) {
 }
 function creditLines(T) { const shop = SHARED.shop.trim(), kws = splitKw(SHARED.kw), L = ['#' + (shop || '오늘의 기록')];
   if (kws.length) L.push('메뉴|' + kws.slice(0, 4).join(' · ')); if (shop) L.push('장소|' + shop); if (SHARED.name) L.push('촬영|' + SHARED.name);
-  if (+T.mvol > 0) L.push('음악|' + MUSIC[+T.mu][0] + ' (자동으로 만든 음악)'); L.push('편집|' + APPNAME); L.push('#끝'); return L; }
+  L.push('#끝'); return L; } // Ver0.10 (지시 10): 엔딩 크레딧에 음악 이름·만든 음악·편집 프로그램 문구는 넣지 않음
 function descText(T, kind) { const shop = SHARED.shop.trim(), kws = splitKw(SHARED.kw);
   const tags = [shop, ...kws].filter(Boolean).map(x => '#' + x.replace(/\s+/g, '')); tags.push('#맛집', '#맛집추천');
   const head = shop ? (kind === 'video' ? '오늘 다녀온 ' + shop + ' 영상입니다!' : '오늘 다녀온 ' + shop + ' 사진입니다!') : '오늘의 기록입니다!';
@@ -254,7 +310,7 @@ async function runJob(j) {
   const base = (SHARED.shop.trim() || '자동편집').replace(/[\\/:*?"<>|]/g, '') + '_' + ymd, Q = QUALITY.find(q => q.id === T.q) || QUALITY[0];
   const out = { tab, files: [], video: null, thumb: null, photos: [], desc: descText(T, tab === 'video' ? 'video' : 'photo'), note: '' };
   try {
-    const cap = CAPS[+T.cap][1], look = LOOKS[+T.lo][1], vs = VSTYLES[+T.vs][1];
+    const cap = CAPS[+T.cap][1], look = LOOKS[+T.lo][1], vs = VSTYLES[+T.vs][1], grade = T.pro === '1' ? KINDS[kindNow(tab)].grade : null;
     job(label, '글꼴 준비', 1); await loadFonts(cap);
     const wantVideo = tab === 'video' || T.pout !== 'photos', wantPhotos = tab === 'photo' && T.pout !== 'video';
     if (wantPhotos) {
@@ -263,7 +319,7 @@ async function runJob(j) {
         let W, H; if (T.ar === 'orig') { const s = Math.min(1, Q.plong / Math.max(it.sw, it.sh)); W = Math.round(it.sw * s); H = Math.round(it.sh * s); }
         else { const A = ASPECT.find(a => a.id === T.ar); if (A.w >= A.h) { W = Q.plong; H = Math.round(Q.plong * A.h / A.w); } else { H = Q.plong; W = Math.round(Q.plong * A.w / A.h); } }
         const kws = splitKw(SHARED.kw), text = it.cap.trim() || (kws.length ? TONES[+T.tone][1](kws[i % kws.length]) : (i === 0 ? SHARED.shop.trim() : ''));
-        const c = decoratePhoto(it.el, it.sw, it.sh, W, H, T.fit, look, text, cap, T.wm === '1' ? SHARED.shop.trim() : '');
+        const c = decoratePhoto(it.el, it.sw, it.sh, W, H, T.fit, look, text, cap, T.wm === '1' ? SHARED.shop.trim() : '', grade);
         const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', Q.pq));
         out.photos.push({ blob, name: base + '_사진' + String(i + 1).padStart(2, '0') + '.jpg', url: URL.createObjectURL(blob) });
         await new Promise(r => setTimeout(r, 0)); }
@@ -274,11 +330,11 @@ async function runJob(j) {
       buildCaps(plan, list, T);
       const p0 = wantPhotos ? 20 : 3;
       let musicBuf = null;
-      if (+T.mvol > 0) { job(label, '음악 만들기 (' + MUSIC[+T.mu][0] + ', 저작권 걱정 없는 자체 음악)', p0); const L = Math.min(plan.total, 240); musicBuf = await makeMusic(MUSIC[+T.mu], L, T.seed || 1, 44100); }
+      if (+T.mvol > 0) { job(label, '음악 만들기 (' + MUSIC[+T.mu][0] + ' 스타일, 이번엔 ' + ((S[tab].seed || 1) + 1) + '번째 새 곡, 저작권 걱정 없음)', p0); const L = Math.min(plan.total, 240); T.seed = (S[tab].seed || 1) + 1; S[tab].seed = T.seed; saveSet(); musicBuf = await makeMusic(MUSIC[+T.mu], L, T.seed || 1, 44100); }
       const live = $('#live'); live.style.display = 'block';
       const mime = pickMime();
       ctl.recording = true;
-      const r = await recordPlan(plan, { fit: T.fit, look, vs, cap, title: SHARED.shop.trim() || '오늘의 기록', sub: splitKw(SHARED.kw).slice(0, 3).join(' · '), credits: creditLines(T),
+      const r = await recordPlan(plan, { fit: T.fit, look, vs, cap, grade, title: SHARED.shop.trim() || '오늘의 기록', sub: splitKw(SHARED.kw).slice(0, 3).join(' · '), credits: creditLines(T),
         musicBuf, musicVol: +T.mvol, origVol: tab === 'video' ? +T.osnd : 0, br: Q.br, mime, thumbAt: T.thumbAt || 'auto' },
         Object.assign(ctl, { onProg: (f, si) => { const seg = plan.segs[si]; const st = si < 0 ? '영화관 오프닝' : si >= plan.segs.length ? '엔딩 크레딧' : (seg ? (seg.clip + 1) + '번째 ' + (tab === 'video' ? '영상' : '사진') + (seg.slow || seg.rate < 1 ? ' (슬로우)' : '') + ' / 전체 ' + list.length : '');
           job(label, st + ' · ' + Math.round(f * plan.total) + '초 / ' + Math.round(plan.total) + '초', p0 + f * (95 - p0)); } }), AC, live);
@@ -461,17 +517,18 @@ function iosShortcut() { fetch((LIVE ? '' : OFFICIAL) + 'apple-touch-icon.png?v=
 (function () { const had = lsG('scMade'), v = lsG('iconV'); if (had && v && v !== ICON_V && !APP) setTimeout(() => { SC = scFor(''); installAsk(); }, 1500); })();
 
 /* ---------- 지금 접속한 사람 (토큰 없이 공개 알림 통로 사용, 이름·기기만) ---------- */
-const NTFY = 'https://ntfy.sh/pve-online-3k9q7x';
+const NTFY = 'https://ntfy.sh/pve-online-v15-7rq2m'; // Ver0.15: 새 통로 (예전 시험 접속 기록이 남지 않게)
+const BOT = !!navigator.webdriver || /HeadlessChrome|Playwright|Lighthouse|bot|crawler|spider/i.test(navigator.userAgent) || /[?&]test=1/.test(location.search); // 자동 시험·검색 로봇은 접속자로 세지 않음
 const MYID = lsG('id') || (() => { const x = Math.random().toString(36).slice(2, 10); lsS('id', x); return x; })();
 const devName = () => APP ? '앱판' : AND ? (/SamsungBrowser/.test(UA) ? '삼성 인터넷' : '안드로이드') : IOS ? (/iPad/.test(UA) || navigator.maxTouchPoints > 1 && /Mac/.test(UA) ? '아이패드' : '아이폰') : WINPC ? 'PC' : MAC ? '맥' : '기기';
 const ONLINE = {};
 function chips() { const now = Date.now(); ONLINE[MYID] = { n: SHARED.name || '나', d: devName(), t: now, me: 1 };
-  const list = Object.entries(ONLINE).filter(([k, v]) => now - v.t < 7 * 60000).sort((a, b) => (b[1].me || 0) - (a[1].me || 0));
-  $('#online').innerHTML = '<span style="font-size:13px;color:#cbbfb3">지금 접속 ' + list.length + '명</span>' + list.map(([k, v]) => '<span class="chip"><i></i>' + esc(v.n) + ' · ' + esc(v.d) + (v.me ? ' (나)' : '') + '</span>').join(''); }
-function beat(leave) { try { fetch(NTFY, { method: 'POST', body: JSON.stringify({ id: MYID, n: SHARED.name || '', d: devName(), l: leave ? 1 : 0 }), keepalive: !!leave }).catch(() => { }); } catch (e) { } chips(); }
+  const list = Object.entries(ONLINE).filter(([k, v]) => v.me || now - v.t < 150000).sort((a, b) => (b[1].me || 0) - (a[1].me || 0));
+  $('#online').innerHTML = '<span style="font-size:13px;color:#cbbfb3" data-tip="지금 이 프로그램을 켜 놓은 기기만 보입니다 (2분 넘게 소식이 없으면 빠짐). 같은 분이 폰과 PC를 함께 켜면 2대로 보입니다. 설정에서 내 이름을 넣으면 이름으로 보입니다.">지금 켜 놓은 기기 ' + list.length + '대</span>' + list.map(([k, v]) => '<span class="chip"><i></i>' + esc(v.n) + ' · ' + esc(v.d) + (v.me ? ' (나)' : '') + '</span>').join(''); }
+function beat(leave) { if (BOT) { chips(); return; } try { fetch(NTFY, { method: 'POST', body: JSON.stringify({ id: MYID, n: SHARED.name || '', d: devName(), l: leave ? 1 : 0 }), keepalive: !!leave }).catch(() => { }); } catch (e) { } chips(); }
 (function presence() { chips(); if (!('EventSource' in window)) return; let es;
-  const open = () => { try { es = new EventSource(NTFY + '/sse?since=8m'); es.onmessage = ev => { try { const j = JSON.parse(ev.data), m = JSON.parse(j.message || '{}'); if (!m.id || m.id === MYID) return; if (m.l) delete ONLINE[m.id]; else ONLINE[m.id] = { n: m.n || '이름 없음', d: m.d || '', t: (j.time || Date.now() / 1000) * 1000 }; chips(); } catch (e) { } }; } catch (e) { } };
-  open(); beat(); setInterval(() => { if (!document.hidden) beat(); else chips(); }, 3 * 60000);
+  const open = () => { try { es = new EventSource(NTFY + '/sse?since=3m'); es.onmessage = ev => { try { const j = JSON.parse(ev.data), m = JSON.parse(j.message || '{}'); if (!m.id || m.id === MYID || m.b) return; if (m.l) delete ONLINE[m.id]; else ONLINE[m.id] = { n: m.n || '이름 없음', d: m.d || '', t: (j.time || Date.now() / 1000) * 1000 }; chips(); } catch (e) { } }; } catch (e) { } };
+  open(); beat(); setInterval(() => { if (!document.hidden) beat(); else chips(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) beat(true); else beat(); });
   window.addEventListener('pagehide', () => beat(true)); })();
 
@@ -535,28 +592,33 @@ function micStart(field, btn) {
   const el = $('#' + field), name = { kw: '키워드', shop: '가게 이름', desc: '올릴 글' }[field];
   if (MIC.rec) { const same = MIC.field === field; micStop(); if (same) return; }
   if (APP && APP.listen) { // 안드로이드 앱판: 폰의 음성 입력 화면 사용
-    btn.classList.add('on'); job('말로 넣기 (' + name + ')', '말씀하세요', 50, '다 말하면 저절로 들어갑니다');
+    btn.classList.add('on'); job('말로 넣기 (' + name + ')', '말씀하세요', -1, '다 말하면 저절로 들어갑니다');
     if (!APP.listen(field, { kw: '키워드를', shop: '가게 이름을', desc: '올릴 글을' }[field] + ' 말씀하세요')) { btn.classList.remove('on'); idle(); el.focus(); toast('이 폰에 음성 입력이 없습니다. 자판의 🎤 마이크 단추를 눌러 말씀하세요.'); }
     return;
   }
+  if (APP && !APP.listen) { el.focus(); toast('이 앱판은 아직 예전 판이라 말로 넣기가 없습니다. 맨 위 [앱 새 판 받기]를 눌러 한 번만 설치해 주세요. 지금은 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요.', 10000); return; }
   if (!SR) { el.focus(); toast('이 브라우저는 바로 받아쓰기가 안 됩니다. 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요. 크롬·엣지·삼성 인터넷·사파리에서는 이 단추로 됩니다.', 9000); return; }
   const r = new SR(); r.lang = 'ko-KR'; r.interimResults = true; r.continuous = field !== 'shop'; r.maxAlternatives = 1;
   MIC.rec = r; MIC.field = field; MIC.btn = btn; MIC.base = el.value; let fin = '';
-  btn.classList.add('on'); job('말로 넣기 (' + name + ')', '듣는 중… 말씀하세요', 30, '🎤 다시 누르면 멈춤');
-  r.onresult = e => {
+  btn.classList.add('on'); job('말로 넣기 (' + name + ')', '마이크 켜는 중…', -1, '🎤 다시 누르면 멈춤');
+  let heard = false; // 4초 안에 마이크가 켜지지 않으면(카톡 안 화면·일부 브라우저) 글자판 마이크로 안내
+  const wd = setTimeout(() => { if (!heard && MIC.rec === r) { try { r.abort(); } catch (e) { } el.focus(); toast('이 화면에서는 바로 받아쓰기가 켜지지 않습니다. 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요. (카카오톡 안에서 열었다면 오른쪽 위 ⋮ → 다른 브라우저로 열기, 크롬에서는 이 단추가 됩니다)', 12000); } }, 4000);
+  r.onaudiostart = () => { heard = true; clearTimeout(wd); job(null, '듣는 중… 말씀하세요', -1); };
+  r.onresult = e => { heard = true;
     let tmp = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const t = e.results[i][0].transcript;
       if (e.results[i].isFinal) { fin = fin ? (field === 'kw' ? fin + ', ' + t.trim() : fin + ' ' + t.trim()) : t.trim(); } else tmp += t;
     }
     micPut(field, micJoin(field, MIC.base, (fin + ' ' + tmp).trim()));
-    job(null, tmp ? '받아 적는 중: ' + tmp : '듣는 중… 이어서 말씀하세요', fin ? 70 : 40);
+    job(null, tmp ? '받아 적는 중: ' + tmp : '듣는 중… 이어서 말씀하세요', -1);
   };
   r.onerror = e => {
     const m = { 'not-allowed': '마이크 사용이 막혀 있습니다. 주소창 옆 자물쇠 → 마이크 → 허용으로 바꿔 주세요.', 'service-not-allowed': '마이크 사용이 막혀 있습니다. 주소창 옆 자물쇠 → 마이크 → 허용으로 바꿔 주세요.', 'no-speech': '말씀이 들리지 않았습니다. 🎤 단추를 다시 눌러 주세요.', 'audio-capture': '마이크를 찾지 못했습니다.', network: '받아쓰기는 인터넷이 필요합니다. 연결을 확인해 주세요.' }[e.error];
-    if (m) toast(m, 9000);
+    clearTimeout(wd); heard = true;
+    if (m) toast(m, 9000); else if (e.error !== 'aborted') { el.focus(); toast('받아쓰기가 멈췄습니다 (' + e.error + '). 글자판의 🎤 마이크 단추로 말해도 됩니다.', 9000); }
   };
-  r.onend = () => {
+  r.onend = () => { clearTimeout(wd);
     btn.classList.remove('on'); if (MIC.rec === r) MIC.rec = null;
     micPut(field, micJoin(field, MIC.base, fin)); idle();
     if (fin) toast('넣었습니다: ' + fin);
@@ -567,3 +629,110 @@ document.querySelectorAll('.mic').forEach(b => {
   b.parentElement.classList.add('hasmic');
   b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); micStart(b.dataset.mic, b); });
 });
+
+/* ===== 샘플로 먼저 해 보기 (Ver0.8, 지시 8) =====
+   음식·인물·배경 샘플(위키미디어 커먼즈 자유 이용 자료)을 넣어서, 고른 스타일로 어떻게 나오는지 먼저 본다 */
+const SL = typeof SAMPLE_LIST !== 'undefined' ? SAMPLE_LIST : [];
+const vidExt = (() => { try { const v = document.createElement('video'); return v.canPlayType('video/mp4; codecs="avc1.42E01E"') ? 'mp4' : 'webm'; } catch (e) { return 'mp4'; } })();
+$('#bSample').onclick = () => {
+  if (!SL.length) { toast('샘플을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+  const cats = [...new Set(SL.map(x => x.cat))];
+  openS('<h3>샘플 고르기 (' + (TAB === 'video' ? '동영상' : '사진') + ' 편집)</h3><div class="note" style="margin-top:0">하나를 누르면 샘플 ' + (TAB === 'video' ? '영상 2개' : '사진 3장') + '이 ① 목록에 들어갑니다. 그다음 스타일·올릴 곳을 고르고 [✨ 자동으로 만들기]를 누르면 결과가 어떻게 나오는지 볼 수 있습니다. 스타일을 바꿔 가며 여러 번 만들어 보세요.</div>' +
+    cats.map(c => '<div style="font-weight:800;margin:12px 0 6px">' + esc(c) + '</div><div class="smp">' + SL.filter(x => x.cat === c).map(x =>
+      '<button data-s="' + x.id + '"><img src="' + x.th + '" alt="" loading="lazy"><b>' + esc(x.n) + '</b><small>' + esc(x.d || '') + '</small></button>').join('') + '</div>').join('') +
+    '<label class="chk" style="margin-top:12px"><input type="checkbox" id="smpClr" checked><span>지금 목록을 비우고 샘플만 넣기</span></label><label class="chk"><input type="checkbox" id="smpKw" checked><span>샘플 가게 이름·키워드도 넣기 (내가 쓴 것은 기억해 두었다가 [샘플 빼기]로 되돌림)</span></label>' +
+    '<div class="note">샘플 출처: 위키미디어 커먼즈 (자유 이용 허락 자료). 출처와 만든 분은 samples/출처.txt 에 적어 두었습니다. 샘플로 만든 결과는 시험용으로만 보세요.</div><button class="btn wide" id="smpC">닫기</button>', () => {
+    $('#smpC').onclick = closeS;
+    $$('#sbox [data-s]').forEach(b => b.onclick = () => { const x = SL.find(y => y.id === b.dataset.s); const clr = $('#smpClr').checked, kw = $('#smpKw').checked; closeS(); loadSample(x, clr, kw); }); });
+};
+let SMP_BACK = null;
+async function loadSample(x, clr, kw) {
+  const tab = TAB, urls = tab === 'video' ? x.v.map(u => u + '.' + vidExt) : x.p, name = '샘플 불러오기 (' + x.n + ')';
+  if (clr) { ITEMS[tab].length = 0; drawItems(); }
+  if (kw) { if (!SMP_BACK) SMP_BACK = { shop: SHARED.shop, kw: SHARED.kw }; SHARED.shop = x.shop; SHARED.kw = x.kw; $('#shop').value = x.shop; $('#kw').value = x.kw; saveSet(); }
+  const files = [];
+  for (let i = 0; i < urls.length; i++) { job(name, '받는 중 ' + (i + 1) + ' / ' + urls.length, i / urls.length * 60);
+    try { const r = await fetch(urls[i]); if (!r.ok) throw 0; const b = await r.blob(); files.push(new File([b], '샘플_' + x.n + '_' + (i + 1) + '.' + urls[i].split('.').pop(), { type: b.type || (tab === 'video' ? 'video/' + vidExt : 'image/jpeg') })); }
+    catch (e) { toast('샘플 하나를 받지 못했습니다. 인터넷 연결을 확인해 주세요.'); } }
+  idle(); const before = ITEMS[tab].length; await addFiles(files, tab); ITEMS[tab].slice(before).forEach(it => it.sample = true); drawItems(); sampleBar();
+  toast('샘플 "' + x.n + '"을 넣었습니다. 스타일·올릴 곳을 고르고 [✨ 자동으로 만들기]를 누르면 결과를 볼 수 있습니다.', 8000);
+  try { $('#bMake').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+}
+function sampleBar() { let e = $('#smpBar'); const has = ITEMS[TAB].some(it => it.sample);
+  if (!e) { e = document.createElement('div'); e.id = 'smpBar'; e.className = 'note'; e.style.cssText = 'background:#fff4e0;border-radius:10px;padding:8px 10px;gap:8px;align-items:center;justify-content:space-between'; $('#items').before(e); }
+  e.style.display = has ? 'flex' : 'none'; if (!has) return;
+  e.innerHTML = '<span>지금 목록에 샘플이 들어 있습니다 (시험용).</span><button class="btn" id="smpOut">샘플 빼기</button>';
+  $('#smpOut').onclick = () => { for (const k of ['video', 'photo']) { const keep = ITEMS[k].filter(it => !it.sample); ITEMS[k].length = 0; ITEMS[k].push(...keep); }
+    if (SMP_BACK) { SHARED.shop = SMP_BACK.shop; SHARED.kw = SMP_BACK.kw; $('#shop').value = SHARED.shop; $('#kw').value = SHARED.kw; saveSet(); SMP_BACK = null; }
+    drawItems(); sampleBar(); preview(); toast('샘플을 뺐습니다. 가게 이름·키워드도 원래대로 돌렸습니다.'); }; }
+$$('nav.tabs button').forEach(b => b.addEventListener('click', () => sampleBar()));
+
+
+/* ===== 내용 보고 알아서 (Ver0.13, 지시 13) + 분위기 하나로 바로 만들기 (Ver0.12, 지시 12) ===== */
+const SENSED = { video: null, photo: null };
+function kindNow(tab) { const k = S[tab].kind; if (k && k !== 'auto' && KINDS[k]) return k; return (SENSED[tab] && SENSED[tab].kind) || 'other'; }
+function kindInfo() { const e = $('#kindNote'); if (!e) return; const T = S[TAB], k = kindNow(TAB), K = KINDS[k];
+  e.textContent = (T.kind === 'auto' ? (SENSED[TAB] ? '알아본 내용: ' + K.n + (SENSED[TAB].words.length ? ' (' + SENSED[TAB].words.join(', ') + ')' : '') + '. ' : '사진·영상을 고르면 무엇인지 알아보고 맞춰 드립니다. ') : '고른 내용: ' + K.n + '. ') + (T.pro === '1' ? K.why : ''); }
+function applyKind(tab, k, quiet) { const K = KINDS[k], T = S[tab], v = VSTYLES[K.vs][1];
+  T.vs = K.vs; T.mu = K.mu != null ? K.mu : v.mu; T.lo = K.lo != null ? K.lo : v.lo; T.cap = K.cap != null ? K.cap : v.cap; saveSet();
+  if (tab === TAB) for (const f of ['vs', 'mu', 'lo', 'cap']) $('#' + f).value = String(T[f]);
+  const sw = SENSED[tab] ? SENSED[tab].words : [], kws = [...new Set([...sw, ...K.kw])].slice(0, 4);
+  if (!SHARED.kw.trim() && kws.length) { SHARED.kw = kws.join(', '); $('#kw').value = SHARED.kw; saveSet(); }
+  kindInfo(); preview();
+  if (!quiet) toast(K.n + '(으)로 보입니다. 영상 스타일 "' + VSTYLES[K.vs][0] + '", 음악 "' + MUSIC[T.mu][0] + '"' + (kws.length ? ', 키워드 "' + kws.join(', ') + '"' : '') + '로 맞췄습니다. ' + K.why + ' 따로 바꾸셔도 됩니다.', 10000); }
+let senseBusy = false;
+async function senseAfter(tab) {
+  if (senseBusy) return; senseBusy = true; const name = '내용 알아보기 (이 기기 안에서, 사진은 밖으로 안 나감)';
+  try {
+    if (!ctl) job(name, '알아보는 프로그램 준비', 5);
+    await senseLoad();
+    const r = await senseItems(ITEMS[tab], p => { if (!ctl) job(name, '살펴보는 중', 10 + p * 88); });
+    SENSED[tab] = r; if (!ctl) idle();
+    if (S[tab].kind === 'auto') applyKind(tab, r.kind); else kindInfo();
+  } catch (e) { if (!ctl) idle(); SENSED[tab] = null; kindInfo(); toast('내용 알아보기를 이 기기에서 할 수 없어 "일상"으로 맞춥니다. 내용 칸에서 직접 고를 수 있습니다.'); }
+  senseBusy = false;
+}
+$('#kind').addEventListener('change', () => { const v = $('#kind').value; if (v === 'auto') { if (ITEMS[TAB].length) { SENSED[TAB] = null; senseAfter(TAB); } } else applyKind(TAB, v); kindInfo(); });
+$('#pro').addEventListener('change', kindInfo);
+/* 분위기 하나만 누르면: 영상 스타일 + 어울리는 음악·색감·문구·장면 넘김·슬로우를 맞추고 바로 만든다 */
+const MOODS = [['auto', '🤖 알아서'], [0, '🎬 영화관'], [4, '🍕 먹방 맛집'], [6, '🍷 고급 레스토랑'], [5, '☕ 감성 카페'], [1, '🎉 파티'], [2, '📝 블로그 일상'], [9, '📢 광고 홍보'], [18, '🌙 밤 도시'], [40, '🐢 슬로우 감성'], [17, '⚡ 릴스']];
+$('#moodQ').innerHTML = MOODS.map(m => '<button data-v="' + m[0] + '">' + m[1] + '</button>').join('');
+$$('#moodQ button').forEach(b => b.addEventListener('click', async () => {
+  const tab = TAB, T = S[tab]; let vi;
+  if (b.dataset.v === 'auto') { T.kind = 'auto'; $('#kind').value = 'auto'; if (ITEMS[tab].length && !SENSED[tab]) await senseAfter(tab); else if (SENSED[tab]) applyKind(tab, SENSED[tab].kind, true); vi = +T.vs; }
+  else { vi = +b.dataset.v; const v = VSTYLES[vi][1]; T.vs = vi; T.mu = v.mu; T.lo = v.lo; T.cap = v.ca != null ? v.ca : v.cap; }
+  const pace = VSTYLES[vi][1].pace || 1; T.pro = '1'; $('#pro').value = '1';
+  if (tab === 'video') { T.slowMode = pace >= 1.2 ? 'each' : 'last'; T.slowRate = pace >= 1.4 ? '0.25' : pace >= 1.1 ? '0.33' : '0.5'; }
+  saveSet(); showTab(); $$('#moodQ button').forEach(x => x.classList.toggle('on', x === b));
+  if (!ITEMS[tab].length) { toast('분위기를 맞췄습니다: ' + VSTYLES[vi][0] + '. 이제 ①에서 ' + (tab === 'video' ? '동영상' : '사진') + '을 고르거나 [🍝 샘플로 먼저 해 보기]를 누르면 바로 만들 수 있습니다.', 8000); return; }
+  toast('"' + VSTYLES[vi][0] + '" 분위기로 음악·색감·문구·장면 넘김·슬로우를 맞추고 바로 만듭니다.', 6000); $('#bMake').click(); }));
+
+/* ===== 자동 추천 (Ver0.14, 지시 14): 누를 때마다 내용에 맞는 다른 조합을 골라 준다 (바로 만들지는 않음) ===== */
+const ALT = { food: [4, 28, 6, 24, 0, 25], cafe: [26, 5, 38, 2, 31], fashion: [9, 13, 17, 43, 0], beauty: [9, 12, 40, 10, 43], swim: [35, 17, 11, 1, 13], place: [48, 6, 2, 20, 0], night: [18, 31, 43, 13, 0], nature: [11, 33, 34, 30, 2], other: [2, 3, 20, 30, 0] };
+const RECO = { video: 0, photo: 0 };
+$('#bReco').onclick = async () => {
+  const tab = TAB, T = S[tab];
+  if (ITEMS[tab].length && !SENSED[tab]) { await senseAfter(tab); }
+  const k = kindNow(tab), list = ALT[k] || ALT.other, n = RECO[tab]++ % list.length, vi = list[n], v = VSTYLES[vi][1], K = KINDS[k];
+  T.vs = vi; T.mu = n === 0 ? K.mu : v.mu; T.lo = n === 0 ? K.lo : v.lo; T.cap = n === 0 ? K.cap : v.ca; T.pro = '1'; T.seed = (T.seed || 1) + 1;
+  const pace = v.pace || 1; if (tab === 'video') { T.slowMode = pace >= 1.2 ? 'each' : 'last'; T.slowRate = pace >= 1.4 ? '0.25' : pace >= 1.1 ? '0.33' : '0.5'; }
+  if (!SHARED.kw.trim()) { const kws = [...new Set([...(SENSED[tab] ? SENSED[tab].words : []), ...K.kw])].slice(0, 4); if (kws.length) { SHARED.kw = kws.join(', '); } }
+  saveSet(); showTab();
+  toast('자동 추천 ' + (n + 1) + '/' + list.length + ' (' + K.n + '): 분위기 "' + VSTYLES[vi][0] + '", 음악 "' + MUSIC[T.mu][0] + '", 색감 "' + LOOKS[T.lo][0] + '", 문구 "' + CAPS[T.cap][0] + '". 다시 누르면 다른 추천이 나옵니다. 마음에 들면 [✨ 자동으로 만들기]를 누르세요.', 12000);
+};
+
+/* ===== 앱 닫기 (Ver0.16, 지시 16) ===== */
+$('#bClose').onclick = () => {
+  if (ctl && !ctl.done) { toast('지금 만드는 중입니다. [■ 그만 만들기]를 누른 뒤 닫아 주세요. 원본은 그대로입니다.'); return; }
+  try { beat(true); } catch (e) { }
+  if (APP && APP.exit) { APP.exit(); return; }
+  try { window.close(); } catch (e) { }
+  setTimeout(() => toast(APP ? '이 앱판은 예전 판이라 닫기 단추가 아직 안 됩니다. 아래 ◀ 뒤로 단추로 닫아 주세요. 맨 위 [앱 새 판 받기]로 새 판을 설치하면 바로 닫힙니다.' : '브라우저에서 연 경우에는 닫기를 허락하지 않습니다. 탭의 ✕를 눌러 닫아 주세요. (바탕화면 아이콘이나 앱판으로 열면 이 단추로 바로 닫힙니다)', 9000), 400);
+};
+
+/* 앱판이 예전 판이면 맨 위에 [앱 새 판 받기] (말로 넣기·앱 닫기는 새 앱판에 들어 있음) */
+(function () { try { if (!APP || !APP.ver) return; const av = APP.ver(); if (verNum(av) >= verNum(VER)) return;
+  const d = document.createElement('div'); d.id = 'oldApp'; d.style.cssText = 'background:#fff4e0;border-bottom:2px solid #f2a900;padding:10px 14px;font-size:15px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+  d.innerHTML = '<span>이 앱판은 예전 판(Ver' + esc(av) + ')이라 🎤 말로 넣기·앱 닫기가 안 됩니다. 한 번만 새 앱판을 받아 설치해 주세요 (덮어 설치, 기록 그대로).</span><button class="btn blue" id="oldGo">앱 새 판 받기</button>';
+  $('header.top').after(d); $('#oldGo').onclick = () => { try { APP.openUrl(OFFICIAL + 'download/photo-video-edit.apk?v=' + VER); } catch (e) { location.href = OFFICIAL + 'download/photo-video-edit.apk'; } };
+} catch (e) { } })();
