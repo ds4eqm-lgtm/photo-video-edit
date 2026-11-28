@@ -14,7 +14,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/pizza_p1.jpg",
 "samples/pizza_p2.jpg",
-"samples/pizza_p3.jpg"
+"samples/pizza_p3.jpg",
+"samples/pizza_p4.jpg",
+"samples/pizza_p5.jpg",
+"samples/pizza_p6.jpg",
+"samples/pizza_p7.jpg",
+"samples/pizza_p8.jpg",
+"samples/pizza_p9.jpg",
+"samples/pizza_p10.jpg",
+"samples/pizza_p11.jpg",
+"samples/pizza_p12.jpg",
+"samples/pizza_p13.jpg",
+"samples/pizza_p14.jpg",
+"samples/pizza_p15.jpg"
 ],
 "th": "samples/pizza_th.jpg"
 },
@@ -32,7 +44,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/pasta_p1.jpg",
 "samples/pasta_p2.jpg",
-"samples/pasta_p3.jpg"
+"samples/pasta_p3.jpg",
+"samples/pasta_p4.jpg",
+"samples/pasta_p5.jpg",
+"samples/pasta_p6.jpg",
+"samples/pasta_p7.jpg",
+"samples/pasta_p8.jpg",
+"samples/pasta_p9.jpg",
+"samples/pasta_p10.jpg",
+"samples/pasta_p11.jpg",
+"samples/pasta_p12.jpg",
+"samples/pasta_p13.jpg",
+"samples/pasta_p14.jpg",
+"samples/pasta_p15.jpg"
 ],
 "th": "samples/pasta_th.jpg"
 },
@@ -50,7 +74,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/teppan_p1.jpg",
 "samples/teppan_p2.jpg",
-"samples/teppan_p3.jpg"
+"samples/teppan_p3.jpg",
+"samples/teppan_p4.jpg",
+"samples/teppan_p5.jpg",
+"samples/teppan_p6.jpg",
+"samples/teppan_p7.jpg",
+"samples/teppan_p8.jpg",
+"samples/teppan_p9.jpg",
+"samples/teppan_p10.jpg",
+"samples/teppan_p11.jpg",
+"samples/teppan_p12.jpg",
+"samples/teppan_p13.jpg",
+"samples/teppan_p14.jpg",
+"samples/teppan_p15.jpg"
 ],
 "th": "samples/teppan_th.jpg"
 },
@@ -68,7 +104,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/sushi_p1.jpg",
 "samples/sushi_p2.jpg",
-"samples/sushi_p3.jpg"
+"samples/sushi_p3.jpg",
+"samples/sushi_p4.jpg",
+"samples/sushi_p5.jpg",
+"samples/sushi_p6.jpg",
+"samples/sushi_p7.jpg",
+"samples/sushi_p8.jpg",
+"samples/sushi_p9.jpg",
+"samples/sushi_p10.jpg",
+"samples/sushi_p11.jpg",
+"samples/sushi_p12.jpg",
+"samples/sushi_p13.jpg",
+"samples/sushi_p14.jpg",
+"samples/sushi_p15.jpg"
 ],
 "th": "samples/sushi_th.jpg"
 },
@@ -86,7 +134,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/coffee_p1.jpg",
 "samples/coffee_p2.jpg",
-"samples/coffee_p3.jpg"
+"samples/coffee_p3.jpg",
+"samples/coffee_p4.jpg",
+"samples/coffee_p5.jpg",
+"samples/coffee_p6.jpg",
+"samples/coffee_p7.jpg",
+"samples/coffee_p8.jpg",
+"samples/coffee_p9.jpg",
+"samples/coffee_p10.jpg",
+"samples/coffee_p11.jpg",
+"samples/coffee_p12.jpg",
+"samples/coffee_p13.jpg",
+"samples/coffee_p14.jpg",
+"samples/coffee_p15.jpg"
 ],
 "th": "samples/coffee_th.jpg"
 },
@@ -104,7 +164,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/chef_p1.jpg",
 "samples/chef_p2.jpg",
-"samples/chef_p3.jpg"
+"samples/chef_p3.jpg",
+"samples/chef_p4.jpg",
+"samples/chef_p5.jpg",
+"samples/chef_p6.jpg",
+"samples/chef_p7.jpg",
+"samples/chef_p8.jpg",
+"samples/chef_p9.jpg",
+"samples/chef_p10.jpg",
+"samples/chef_p11.jpg",
+"samples/chef_p12.jpg",
+"samples/chef_p13.jpg",
+"samples/chef_p14.jpg",
+"samples/chef_p15.jpg"
 ],
 "th": "samples/chef_th.jpg"
 },
@@ -122,7 +194,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/laura_p1.jpg",
 "samples/laura_p2.jpg",
-"samples/laura_p3.jpg"
+"samples/laura_p3.jpg",
+"samples/laura_p4.jpg",
+"samples/laura_p5.jpg",
+"samples/laura_p6.jpg",
+"samples/laura_p7.jpg",
+"samples/laura_p8.jpg",
+"samples/laura_p9.jpg",
+"samples/laura_p10.jpg",
+"samples/laura_p11.jpg",
+"samples/laura_p12.jpg",
+"samples/laura_p13.jpg",
+"samples/laura_p14.jpg",
+"samples/laura_p15.jpg"
 ],
 "th": "samples/laura_th.jpg"
 },
@@ -140,7 +224,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/hall_p1.jpg",
 "samples/hall_p2.jpg",
-"samples/hall_p3.jpg"
+"samples/hall_p3.jpg",
+"samples/hall_p4.jpg",
+"samples/hall_p5.jpg",
+"samples/hall_p6.jpg",
+"samples/hall_p7.jpg",
+"samples/hall_p8.jpg",
+"samples/hall_p9.jpg",
+"samples/hall_p10.jpg",
+"samples/hall_p11.jpg",
+"samples/hall_p12.jpg",
+"samples/hall_p13.jpg",
+"samples/hall_p14.jpg",
+"samples/hall_p15.jpg"
 ],
 "th": "samples/hall_th.jpg"
 },
@@ -158,7 +254,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/night_p1.jpg",
 "samples/night_p2.jpg",
-"samples/night_p3.jpg"
+"samples/night_p3.jpg",
+"samples/night_p4.jpg",
+"samples/night_p5.jpg",
+"samples/night_p6.jpg",
+"samples/night_p7.jpg",
+"samples/night_p8.jpg",
+"samples/night_p9.jpg",
+"samples/night_p10.jpg",
+"samples/night_p11.jpg",
+"samples/night_p12.jpg",
+"samples/night_p13.jpg",
+"samples/night_p14.jpg",
+"samples/night_p15.jpg"
 ],
 "th": "samples/night_th.jpg"
 },
@@ -176,7 +284,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/fashion_p1.jpg",
 "samples/fashion_p2.jpg",
-"samples/fashion_p3.jpg"
+"samples/fashion_p3.jpg",
+"samples/fashion_p4.jpg",
+"samples/fashion_p5.jpg",
+"samples/fashion_p6.jpg",
+"samples/fashion_p7.jpg",
+"samples/fashion_p8.jpg",
+"samples/fashion_p9.jpg",
+"samples/fashion_p10.jpg",
+"samples/fashion_p11.jpg",
+"samples/fashion_p12.jpg",
+"samples/fashion_p13.jpg",
+"samples/fashion_p14.jpg",
+"samples/fashion_p15.jpg"
 ],
 "th": "samples/fashion_th.jpg"
 },
@@ -194,7 +314,19 @@ const SAMPLE_LIST = [
 "p": [
 "samples/beauty_p1.jpg",
 "samples/beauty_p2.jpg",
-"samples/beauty_p3.jpg"
+"samples/beauty_p3.jpg",
+"samples/beauty_p4.jpg",
+"samples/beauty_p5.jpg",
+"samples/beauty_p6.jpg",
+"samples/beauty_p7.jpg",
+"samples/beauty_p8.jpg",
+"samples/beauty_p9.jpg",
+"samples/beauty_p10.jpg",
+"samples/beauty_p11.jpg",
+"samples/beauty_p12.jpg",
+"samples/beauty_p13.jpg",
+"samples/beauty_p14.jpg",
+"samples/beauty_p15.jpg"
 ],
 "th": "samples/beauty_th.jpg"
 }

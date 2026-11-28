@@ -637,7 +637,7 @@ const vidExt = (() => { try { const v = document.createElement('video'); return 
 $('#bSample').onclick = () => {
   if (!SL.length) { toast('샘플을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
   const cats = [...new Set(SL.map(x => x.cat))];
-  openS('<h3>샘플 고르기 (' + (TAB === 'video' ? '동영상' : '사진') + ' 편집)</h3><div class="note" style="margin-top:0">하나를 누르면 샘플 ' + (TAB === 'video' ? '영상 2개' : '사진 3장') + '이 ① 목록에 들어갑니다. 그다음 스타일·올릴 곳을 고르고 [✨ 자동으로 만들기]를 누르면 결과가 어떻게 나오는지 볼 수 있습니다. 스타일을 바꿔 가며 여러 번 만들어 보세요.</div>' +
+  openS('<h3>샘플 고르기 (' + (TAB === 'video' ? '동영상' : '사진') + ' 편집)</h3><div class="note" style="margin-top:0">하나를 누르면 샘플 ' + (TAB === 'video' ? '영상 2개' : '사진 15장') + '이 ① 목록에 들어갑니다. 그다음 스타일·올릴 곳을 고르고 [✨ 자동으로 만들기]를 누르면 결과가 어떻게 나오는지 볼 수 있습니다. 스타일을 바꿔 가며 여러 번 만들어 보세요.</div>' +
     cats.map(c => '<div style="font-weight:800;margin:12px 0 6px">' + esc(c) + '</div><div class="smp">' + SL.filter(x => x.cat === c).map(x =>
       '<button data-s="' + x.id + '"><img src="' + x.th + '" alt="" loading="lazy"><b>' + esc(x.n) + '</b><small>' + esc(x.d || '') + '</small></button>').join('') + '</div>').join('') +
     '<label class="chk" style="margin-top:12px"><input type="checkbox" id="smpClr" checked><span>지금 목록을 비우고 샘플만 넣기</span></label><label class="chk"><input type="checkbox" id="smpKw" checked><span>샘플 가게 이름·키워드도 넣기 (내가 쓴 것은 기억해 두었다가 [샘플 빼기]로 되돌림)</span></label>' +
