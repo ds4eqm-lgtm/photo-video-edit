@@ -43,3 +43,33 @@ pasta 사진 12: File:Spaghetti and meatballs 1.jpg / 만든 분: jeffreyw / 허
 pasta 사진 13: File:Spaghetti with Meat Sauce in Plastic Container.jpg / 만든 분: Kyu3 / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Spaghetti_with_Meat_Sauce_in_Plastic_Container.jpg
 pasta 사진 14: File:Spaghetti with bacon, broccoli, tuna and tomato sauce (8840689522).jpg / 만든 분: pelican from Tokyo, Japan / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Spaghetti_with_bacon,_broccoli,_tuna_and_tomato_sauce_(8840689522).jpg
 pasta 사진 15: File:Spaghetti with meatballs 3.jpg / 만든 분: *highlimitzz from spider man's neighborhood / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Spaghetti_with_meatballs_3.jpg
+sushi 사진 1: File:2007feb-sushi-odaiba-manytypes.jpg / 만든 분: Nesnad / 허락: CC BY 2.5 / https://commons.wikimedia.org/wiki/File:2007feb-sushi-odaiba-manytypes.jpg
+sushi 사진 2: File:Budapest, Oishi Sushi, kaviáros sushi.jpg / 만든 분: Christo / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Budapest,_Oishi_Sushi,_kaviáros_sushi.jpg
+sushi 사진 3: File:Nigiri Moriawase (Sushi Sei) (42217840971).jpg / 만든 분: Asok5 from Budapest, Hungary / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Nigiri_Moriawase_(Sushi_Sei)_(42217840971).jpg
+sushi 사진 4: File:Nigiri Sushi, Hosomaki - Uta Sushi Bar (5049056668).jpg / 만든 분: Alpha from Melbourne, Australia / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Nigiri_Sushi,_Hosomaki_-_Uta_Sushi_Bar_(5049056668).jpg
+sushi 사진 5: File:Nigiri Sushi (25966163204).jpg / 만든 분: Tim Reckmann from Hamm, Deutschland / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Nigiri_Sushi_(25966163204).jpg
+sushi 사진 6: File:Nigiri Sushi (26478725732).jpg / 만든 분: Tim Reckmann from Hamm, Deutschland / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Nigiri_Sushi_(26478725732).jpg
+sushi 사진 7: File:Nigiri Sushi (26478732232).jpg / 만든 분: Tim Reckmann from Hamm, Deutschland / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Nigiri_Sushi_(26478732232).jpg
+sushi 사진 8: File:Ramen Cooking Tokyo - ramen sushi sake set.jpg / 만든 분: Junichiro Ozaki / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Ramen_Cooking_Tokyo_-_ramen_sushi_sake_set.jpg
+sushi 사진 9: File:Sashimi of São Paulo.jpg / 만든 분: Wilfredor / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Sashimi_of_São_Paulo.jpg
+sushi 사진 10: File:Shichifuku Nigiri Sushi at Tsukiji Tamasushi, Wing Takanawa (20230802203124).jpg / 만든 분: N509FZ / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Shichifuku_Nigiri_Sushi_at_Tsukiji_Tamasushi,_Wing_Takanawa_(20230802203124).jpg
+sushi 사진 11: File:Sky Terrace Sushi Bar - July 2021 - Sarah Stierch 2.jpg / 만든 분: Missvain / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:Sky_Terrace_Sushi_Bar_-_July_2021_-_Sarah_Stierch_2.jpg
+sushi 사진 12: File:Sky Terrace Sushi Bar - July 2021 - Sarah Stierch 5.jpg / 만든 분: Missvain / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:Sky_Terrace_Sushi_Bar_-_July_2021_-_Sarah_Stierch_5.jpg
+sushi 사진 13: File:Sushi-Box (14744350659).jpg / 만든 분: Tim Reckmann from Hamm, Deutschland / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Sushi-Box_(14744350659).jpg
+sushi 사진 14: File:Sushi (14931027625).jpg / 만든 분: Tim Reckmann from Hamm, Deutschland / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Sushi_(14931027625).jpg
+sushi 사진 15: File:Sushi (26478755502).jpg / 만든 분: Tim Reckmann from Hamm, Deutschland / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Sushi_(26478755502).jpg
+coffee 사진 1: File:2023-08-26 Carrot latte art by Reissue Cafe in Tokyo.jpg / 만든 분: David Revoy / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:2023-08-26_Carrot_latte_art_by_Reissue_Cafe_in_Tokyo.jpg
+coffee 사진 2: File:Cappuccino with latte art on Coffee Right in Brno, Brno-City District.jpg / 만든 분: Frettie / 허락: CC BY 3.0 / https://commons.wikimedia.org/wiki/File:Cappuccino_with_latte_art_on_Coffee_Right_in_Brno,_Brno-City_District.jpg
+coffee 사진 3: File:Coppa Cafe Latte art, Brisbane, Queensland.jpg / 만든 분: Kgbo / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Coppa_Cafe_Latte_art,_Brisbane,_Queensland.jpg
+coffee 사진 4: File:Latte Art.jpg / 만든 분: Lirazelf / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_Art.jpg
+coffee 사진 5: File:Latte art (3064899205).jpg / 만든 분: Kuba Bożanowski from Warsaw, Poland / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Latte_art_(3064899205).jpg
+coffee 사진 6: File:Latte art 1 2018-10-16.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_1_2018-10-16.jpg
+coffee 사진 7: File:Latte art 1 2018-11-11.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_1_2018-11-11.jpg
+coffee 사진 8: File:Latte art 1 2019-03-26.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_1_2019-03-26.jpg
+coffee 사진 9: File:Latte art 1 2019-04-16.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_1_2019-04-16.jpg
+coffee 사진 10: File:Latte art 2 2018-12-05.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_2_2018-12-05.jpg
+coffee 사진 11: File:Latte art 2 2019-04-16.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_2_2019-04-16.jpg
+coffee 사진 12: File:Latte art 3.jpg / 만든 분: Kim Sanso / 허락: CC0 / https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg
+coffee 사진 13: File:Latte art 3 2018-12-05.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_3_2018-12-05.jpg
+coffee 사진 14: File:Latte art 4.jpg / 만든 분: Kim Sanso / 허락: CC0 / https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg
+coffee 사진 15: File:Latte art in the style of a feather.jpg / 만든 분: GeorgeMichaelFarewell / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_in_the_style_of_a_feather.jpg

@@ -131,7 +131,12 @@ const SAMPLE_LIST = [
 "samples/sushi_p14.jpg",
 "samples/sushi_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/sushi_s1.jpg",
+"samples/sushi_s2.jpg",
+"samples/sushi_s3.jpg",
+"samples/sushi_s4.jpg"
+],
 "th": "samples/sushi_th.jpg"
 },
 {
@@ -162,7 +167,12 @@ const SAMPLE_LIST = [
 "samples/coffee_p14.jpg",
 "samples/coffee_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/coffee_s1.jpg",
+"samples/coffee_s2.jpg",
+"samples/coffee_s3.jpg",
+"samples/coffee_s4.jpg"
+],
 "th": "samples/coffee_th.jpg"
 },
 {
