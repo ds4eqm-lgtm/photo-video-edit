@@ -26,7 +26,7 @@ async function exVidFrames() {
     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); out.push({ el: c, sw: c.width, sh: c.height, cap: '' }); v.removeAttribute('src'); try { v.load(); } catch (e) { } }
   exVF = { key, list: out }; return out; }
 function exStop() { cancelAnimationFrame(EX.raf); EX.raf = 0; EX.vids.forEach(v => { try { v.pause(); } catch (e) { } }); EX.vids = []; }
-function exSndStop() { if (EX.snd) { try { EX.snd.stop(); } catch (e) { } EX.snd = null; } }
+function exSndStop() { if (EX.snd) { try { EX.snd.stop(); } catch (e) { } EX.snd = null; } if (EX.ov) { try { EX.ov.pause(); EX.ov.removeAttribute('src'); EX.ov.load(); } catch (e) { } EX.ov = null; } }
 function exClose() { exStop(); exSndStop(); if (EX.box) EX.box.remove(); EX.box = null; }
 
 /* 미리 볼 설정: 지금 설정에 고른 항목 하나만 바꿔 본다 (함께 바뀌는 것도 같이) */
@@ -73,9 +73,9 @@ async function exSlowOn(c, T, noteEl) {
   EX.vids = [a, b]; const rate = +T.slowRate, L = Math.min(+T.slowLen, (a.duration || 4) * .8), st = Math.max(0, (a.duration || 4) * (T.slowMode === 'first' ? .15 : T.slowMode === 'last' ? .75 : .4) - L / 2);
   const W = 320, H = 200; c.width = W; c.height = H; const g = c.getContext('2d');
   a.playbackRate = 1; b.playbackRate = rate; a.currentTime = st; b.currentTime = st; a.play().catch(() => { }); b.play().catch(() => { });
-  const where = { each: '영상마다 가운데 한 구간', last: '마지막 영상의 끝부분', first: '첫 영상의 앞부분', all: '모든 장면 전체', pick: '영상 칸에서 직접 고른 곳' }[T.slowMode] || '';
+  const where = { ai: 'AI가 영상 전체를 보고 고른 움직임 큰 순간', each: '영상마다 가운데 한 구간', last: '마지막 영상의 끝부분', first: '첫 영상의 앞부분', all: '모든 장면 전체', pick: '영상 칸에서 직접 고른 곳' }[T.slowMode] || '';
   noteEl.textContent = (where ? where + '이(가) 슬로우가 됩니다. ' : '') + '같은 ' + L + '초를 왼쪽은 보통 빠르기, 오른쪽은 ' + SLOW_RATE.find(x => x[0] === String(T.slowRate))[1] + '로 보여 줍니다. 완성 영상에서는 이 부분이 ' + (L / rate).toFixed(1) + '초 동안 천천히 흐르고, 원래 소리는 꺼지고 음악만 나옵니다.';
-  const half = (v) => { g.save(); g.beginPath(); g.rect(0, 0, W / 2 - 2, H); g.clip(); g.fillStyle = '#000'; g.fillRect(0, 0, W / 2, H); drawMedia(g, v, v.videoWidth, v.videoHeight, W / 2 - 2, H, 'cover'); g.restore(); };
+  const half = (v) => { g.save(); g.beginPath(); g.rect(0, 0, W / 2 - 2, H); g.clip(); g.fillStyle = '#000'; g.fillRect(0, 0, W / 2, H); drawMedia(g, v === b ? blendSrc({ kind: 'video', el: b, rate, sw: v.videoWidth, sh: v.videoHeight }) : v, v.videoWidth, v.videoHeight, W / 2 - 2, H, 'cover'); g.restore(); };
   const loop = () => { if (!document.body.contains(c)) { exStop(); return; }
     if (a.currentTime > st + L || a.currentTime < st - .3) a.currentTime = st; if (b.currentTime > st + L || b.currentTime < st - .3) b.currentTime = st;
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H); half(a); g.save(); g.translate(W / 2 + 2, 0); half(b); g.restore();
@@ -93,8 +93,22 @@ function exFor(f, el) {
   if (!EX.on || (typeof ctl !== 'undefined' && ctl && !ctl.done)) return; // 만드는 중에는 미리 보기를 띄우지 않음
   const name = EX_FIELDS[f]; if (!name) return; const opt = el.options ? el.options[el.selectedIndex] : null, val = opt ? opt.textContent.replace(/^\d+\.\s*/, '') : '';
   if (EX_SLOW.includes(f)) { if (TAB === 'video') exSlow(el, name + ' "' + val + '"'); return; }
-  exStyle(el, name + ' "' + val + '"', exNote(f, val), f === 'vs' || f === 'use' || f === 'lo' || f === 'kind');
+  const SND = ['mu', 'mvol', 'beat', 'osnd'].includes(f), note = exNote(f, val) + exTextEx(f);
+  exStyle(el, name + ' "' + val + '"', note, f === 'vs' || f === 'use' || f === 'lo' || f === 'kind', null, (SND ? '<button type="button" id="exPlay">🔊 다시 듣기</button><button type="button" id="exHush">🔇 소리 멈춤</button>' : '') + exTextHtml(f))
+    .then(() => { if (!SND) return; const p = $('#exPlay'), h = $('#exHush'); if (p) p.onclick = () => exHear(f); if (h) h.onclick = exSndStop; exHear(f); });
 }
+/* Ver0.40 (지시 40): 소리 설정은 바로 들려준다. 원래 동영상 소리는 고른 영상의 진짜 소리를 그 크기로 + 음악 */
+async function exHear(f) { const T = S[TAB]; exSndStop();
+  if (f === 'osnd') { const it = ITEMS.video.find(x => x.url); exMusic(T, 8); if (!it || +T.osnd <= 0) return; const v = await exVid(it.url); if (!v) return; v.muted = false; v.loop = false; v.volume = Math.min(1, +T.osnd / 1.2); v.currentTime = 0; EX.ov = v; v.play().catch(() => { }); setTimeout(() => { if (EX.ov === v) exSndStop(); }, 8000); return; }
+  exMusic(T, 10); }
+/* 문구·말투·가게 이름 칸은 실제 글자로 예시를 보여 준다 */
+function exKws() { const k = splitKw(SHARED.kw); return k.length ? k.slice(0, 3) : ['직접 뽑은 면', '진한 국물', '주차 가능']; }
+function exTextEx(f) { return ''; }
+function exTextHtml(f) { const T = S[TAB];
+  if (f === 'tone') return '<div class="exTx">' + exKws().map(k => '<div><span>' + esc(k) + '</span> → <b>' + esc(TONES[+T.tone][1](k)) + '</b></div>').join('') + '</div>';
+  if (f === 'cap') { const c = CAPS[+T.cap][1] || {}, sh = SHARED.shop.trim() || '샘플 가게'; return '<div class="exTx"><div class="exCap" style="' + 'background:' + (c.bg || '#333') + ';color:' + (c.col || '#fff') + ';font-family:&quot;' + (c.f || 'Noto Sans KR') + '&quot;,sans-serif' + (c.st ? ';-webkit-text-stroke:1px ' + c.st : '') + '">' + esc(sh) + ' · ' + esc(TONES[+T.tone][1](exKws()[0])) + '</div><small>장면 위에 이런 글자로 나옵니다 (그림 속 글자가 실제 모양)</small></div>'; }
+  if (f === 'wm') return '<div class="exTx"><small>' + (T.wm === '0' ? '꾸민 사진에 가게 이름을 넣지 않습니다.' : '꾸민 사진 오른쪽 아래 구석에 "' + esc(SHARED.shop.trim() || '샘플 가게') + '"가 작게 들어갑니다.') + '</small></div>';
+  return ''; }
 document.addEventListener('change', e => { const el = e.target; if (!el || !el.id) return; if (el.id === 'exOn') return; if (EX_FIELDS[el.id] && !EX.pk) setTimeout(() => exFor(el.id, el), 30); });
 $('#exOn').checked = EX.on; $('#exOn').addEventListener('change', e => { EX.on = e.target.checked; lsS('exOn', EX.on ? '1' : '0'); document.body.classList.toggle('nopk', !EX.on); if (!EX.on) exClose(); else toast('이제 칸을 누르면 목록 창이 열리고, 항목을 누를 때마다 미리 보기가 나옵니다.'); });
 document.body.classList.toggle('nopk', !EX.on);
@@ -107,7 +121,7 @@ async function exMusic(T, sec) { exSndStop(); const ac = getAC(); if (!ac || +T.
 /* ===== 목록 창 (지시 21·24): 항목마다 작은 그림, 누르면 위에 큰 미리 보기, [이걸로 고르기]로 확정 ===== */
 function pkBuild() {
   const d = document.createElement('div'); d.id = 'pk'; d.innerHTML = '<div class="pkS" role="dialog"><div class="pkH"><b id="pkT"></b><button type="button" id="pkX">닫기</button></div>'
-    + '<div class="pkV"><canvas id="pkC"></canvas><div id="pkN"></div></div><div class="pkL" id="pkL"></div>'
+    + '<div class="pkV"><canvas id="pkC"></canvas><div id="pkN"></div><div id="pkSl" class="slowsel pksl"></div></div><div class="pkL" id="pkL"></div>'
     + '<div class="pkB"><button type="button" id="pkNo">그대로 두기</button><button type="button" id="pkOk">이걸로 고르기</button></div></div>';
   document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d) pkClose(); }); $('#pkX').onclick = pkClose; $('#pkNo').onclick = pkClose; return d; }
 function pkClose() { exStop(); exSndStop(); EX.thq = []; if (EX.pk && EX.pk.io) EX.pk.io.disconnect(); const d = $('#pk'); if (d) d.classList.remove('on'); document.body.classList.remove('pkOpen'); EX.pk = null; }
@@ -115,7 +129,13 @@ async function pkShow(f, v) {
   const P = EX.pk; if (!P) return; P.cur = v; const sel = P.sel, o = [...sel.options].find(x => x.value === v), val = o ? o.textContent.replace(/^\d+\.\s*/, '') : '';
   $$('#pkL .pkR').forEach(r => r.classList.toggle('on', r.dataset.v === v)); $('#pkOk').textContent = v === sel.value ? '이걸로 고르기 (지금 고른 것)' : '이걸로 고르기: ' + val;
   const T = exT(f, v), c = $('#pkC'), n = $('#pkN');
-  if (EX_SLOW.includes(f)) { exSlowOn(c, Object.assign({}, S.video, T), n); return; }
+  const sl = $('#pkSl'); sl.style.display = EX_SLOW.includes(f) ? 'flex' : 'none';
+  if (EX_SLOW.includes(f)) { // Ver0.35 (지시 35): 이 창 안에서도 슬로우 시간·느리기를 바로 조정, 위 나란히 보기에 바로 반영
+    sl.innerHTML = '<label>슬로우로 흐르는 시간 <select id="pkSec">' + $('#slowSec').innerHTML + '</select></label><label>얼마나 느리게 <select id="pkRate">' + $('#qRate').innerHTML + '</select></label>';
+    $('#pkSec').value = $('#slowSec').value; $('#pkRate').value = String(f === 'slowRate' ? v : S.video.slowRate);
+    const re = () => { $('#slowSec').value = $('#pkSec').value; S.video.slowRate = $('#pkRate').value; slowSecSet(true); const nv = f === 'slowRate' ? String(S.video.slowRate) : f === 'slowLen' ? String(S.video.slowLen) : (EX.pk ? EX.pk.cur : v); if (f === 'slowLen' && EX.pk && ![...EX.pk.sel.options].some(o => o.value === nv)) ensureOpt(EX.pk.sel, nv, nv + '초'); pkShow(f, nv); };
+    $('#pkSec').onchange = re; $('#pkRate').onchange = re;
+    exSlowOn(c, Object.assign({}, S.video, T), n); return; }
   if (f === 'mu' || f === 'mvol' || f === 'beat') exMusic(T, 10);
   const items = await exPhotos(); if (!EX.pk || EX.pk.cur !== v) return; if (!items.length) { n.textContent = '미리 보기를 불러오지 못했습니다.'; return; }
   const B = exBuild(items, T, 360); n.textContent = exNote(f, val); exLoop(c, B, ['vs', 'use', 'lo', 'kind'].includes(f)); }
@@ -191,19 +211,25 @@ function slowSecSync() { const T = S.video, rate = +T.slowRate, out = +T.slowLen
   $('#slowSecN').textContent = '원본 ' + (+T.slowLen) + '초를 ' + Math.round(1 / rate) + '배 느리게 → 완성 영상에서 ' + out.toFixed(1) + '초 동안 슬로우 (영상이 짧으면 그 영상 길이 안에서 맞춥니다)'; }
 $('#slowSec').innerHTML = SLOW_SECS.map(x => '<option value="' + x + '">' + x + '초</option>').join('');
 $('#qRate').innerHTML = SLOW_RATE.map(x => '<option value="' + x[0] + '">' + x[1].replace(/ \(.*\)/, '') + '</option>').join('');
-function slowSecSet() { const T = S.video, rate = +T.slowRate, sec = +$('#slowSec').value, len = Math.round(sec * rate * 100) / 100;
-  T.slowLen = String(len); ensureOpt($('#slowLen'), T.slowLen, len + '초'); $('#slowRate').value = String(T.slowRate); if (T.slowMode === 'off') { T.slowMode = 'each'; $('#slowMode').value = 'each'; try { slowChips(); } catch (e) { } }
-  saveSet(); slowSecSync(); if (EX.on) exSlow($('#slowQ').closest('.slowbox'), '슬로우 ' + sec + '초 · ' + Math.round(1 / rate) + '배 느리게'); }
-$('#slowSec').addEventListener('change', slowSecSet);
+function slowSecSet(quiet) { const T = S.video, rate = +T.slowRate, sec = +$('#slowSec').value, len = Math.round(sec * rate * 100) / 100;
+  T.slowLen = String(len); ensureOpt($('#slowLen'), T.slowLen, len + '초'); $('#slowRate').value = String(T.slowRate); if (T.slowMode === 'off' && !quiet) { T.slowMode = 'each'; $('#slowMode').value = 'each'; try { slowChips(); } catch (e) { } }
+  saveSet(); slowSecSync(); if (EX.on && !quiet) exSlow($('#slowQ').closest('.slowbox'), '슬로우 ' + sec + '초 · ' + Math.round(1 / rate) + '배 느리게'); }
+$('#slowSec').addEventListener('change', () => slowSecSet());
 $('#qRate').addEventListener('change', () => { const sec = +$('#slowSec').value; S.video.slowRate = $('#qRate').value; slowSecSet(); });
 ['slowLen', 'slowRate', 'slowMode'].forEach(id => $('#' + id).addEventListener('change', () => setTimeout(slowSecSync, 0)));
 if (S.video.slowLen && ![...$('#slowLen').options].some(o => o.value === String(S.video.slowLen))) ensureOpt($('#slowLen'), String(S.video.slowLen), (+S.video.slowLen) + '초');
 slowSecSync();
 
 /* ===== 가게 이름·키워드를 넣을 곳 (Ver0.26, 지시 26): 처음·중간·마지막 체크, 고르면 미리 보기 ===== */
-function capAtSync() { const a = String(SHARED.capAt || '111'); $$('#capAt input').forEach(x => { x.checked = a[+x.dataset.i] !== '0'; });
-  const n = ['처음', '중간', '마지막'].filter((x, i) => a[i] !== '0'); $('#capAtN').textContent = n.length ? n.join('·') + '에 넣습니다.' + (a[0] !== '0' ? ' 처음 제목 화면에는 가게 이름과 키워드 몇 개가 함께 나옵니다.' : '') : '가게 이름·키워드를 넣지 않습니다 (장면 칸에 쓴 "이 장면 문구"도 빠집니다).'; }
-$$('#capAt input').forEach(x => x.addEventListener('change', () => { const a = String(SHARED.capAt || '111').split(''); a[+x.dataset.i] = x.checked ? '1' : '0'; SHARED.capAt = a.join(''); saveSet(); capAtSync(); try { preview(); } catch (e) { }
+function capAutoNow() { const T = S[TAB], it = ITEMS[TAB], body = TAB === 'video' ? Math.min(+T.len || 60, it.reduce((s, x) => s + (x.dur || 3), 0)) : it.length * (+T.per || 3); return capAutoPlan(T, it, body || 15); }
+function capAtSync() { const au = SHARED.capAuto !== '0', AU = au ? capAutoNow() : null, a = AU ? AU.at : String(SHARED.capAt || '111'); $('#capAuto').checked = au; $('#capAt').classList.toggle('au', au);
+  $$('#capAt input[data-i]').forEach(x => { x.checked = a[+x.dataset.i] !== '0'; });
+  const n = ['처음', '중간', '마지막'].filter((x, i) => a[i] !== '0'), e = $('#capAtN');
+  if (AU) { e.innerHTML = '<b>🤖 AI가 정한 곳: ' + (n.join('·') || '넣지 않음') + (AU.every > 1 && a[1] !== '0' ? ' (중간 키워드는 장면 하나 건너 하나씩)' : '') + '</b><br>' + AU.lines.map(x => '· ' + esc(x)).join('<br>') + '<br>직접 정하려면 아래 칸을 누르세요 (자동이 꺼집니다).'; return; }
+  e.textContent = n.length ? n.join('·') + '에 넣습니다.' + (a[0] !== '0' ? ' 처음 제목 화면에는 가게 이름과 키워드 몇 개가 함께 나옵니다.' : '') : '가게 이름·키워드를 넣지 않습니다 (장면 칸에 쓴 "이 장면 문구"도 빠집니다).'; }
+$('#capAuto').addEventListener('change', () => { if ($('#capAuto').checked) SHARED.capAuto = '1'; else { SHARED.capAuto = '0'; SHARED.capAt = capAutoNow().at; } saveSet(); capAtSync(); try { preview(); } catch (e) { }
+  if (EX.on) exStyle($('#capAt'), '가게 이름·키워드 넣을 곳: ' + (SHARED.capAuto === '1' ? '🤖 자동' : '직접'), SHARED.capAuto === '1' ? 'AI가 영상 종류·연령대·품질·내용을 보고 정한 곳에 넣은 모습입니다.' : '지금 체크된 곳에 넣은 모습입니다.', false); });
+$$('#capAt input[data-i]').forEach(x => x.addEventListener('change', () => { if (SHARED.capAuto !== '0') { SHARED.capAt = capAutoNow().at; SHARED.capAuto = '0'; } const a = String(SHARED.capAt || '111').split(''); a[+x.dataset.i] = x.checked ? '1' : '0'; SHARED.capAt = a.join(''); saveSet(); capAtSync(); try { preview(); } catch (e) { }
   if (EX.on) { const n = ['처음', '중간', '마지막'].filter((y, i) => SHARED.capAt[i] !== '0'); exStyle($('#capAt'), '가게 이름·키워드 넣을 곳: ' + (n.join('·') || '넣지 않음'), '가게 이름·키워드가 ' + (n.length ? n.join('·') + '에' : '어디에도 안') + ' 들어간 모습입니다 (본편 처음부터 끝까지 돌아갑니다).', false); } }));
 capAtSync();
 
@@ -233,12 +259,12 @@ function tipHide() { const d = $('#tipb'); if (d) d.style.display = 'none'; }
 function ageBig(T) { const a = AGES.find(x => x.id === (T && T.age)); return a && a.big ? a.big : 1; }
 function applyAge(tab, id, n) { const A = AGES.find(x => x.id === id), T = S[tab]; if (!A) return; T.age = id; if (id === 'all') return;
   const k = n || 0, pick = L => L[k % L.length]; T.vs = pick(A.vs); T.mu = pick(A.mu); T.cap = pick(A.cap); T.lo = pick(A.lo); T.tone = A.tone; T.seed = newSeed(T.seed);
-  if (tab === 'photo') { T.per = A.per; T.kb = +A.per >= 4 ? 'slow' : 'normal'; } else { T.slowRate = A.rate; } }
+  if (tab === 'photo') { T.per = A.per; if (T.kb !== 'ai') T.kb = +A.per >= 4 ? 'slow' : 'normal'; } else { T.slowRate = A.rate; } }
 const TYPEQ = [['shorts', '▶ 유튜브 쇼츠'], ['reels', '📸 인스타 릴스'], ['tiktok', '🎵 틱톡'], ['insta', '🖼 인스타 피드'], ['youtube', '📺 유튜브 일반'], ['place', '📍 네이버 플레이스'], ['receipt', '🧾 영수증 리뷰'], ['blog', '📝 블로그'], ['kakao', '💬 카카오톡']];
 $('#typeQ').innerHTML = TYPEQ.map(x => '<button type="button" data-u="' + x[0] + '">' + x[1] + '</button>').join('');
 $('#ageQ').innerHTML = AGES.map(a => '<button type="button" data-a="' + a.id + '">' + a.n + '</button>').join('');
 function ageSync() { const T = S[TAB]; $$('#typeQ button').forEach(b => b.classList.toggle('on2', b.dataset.u === T.use)); $$('#ageQ button').forEach(b => b.classList.toggle('on2', b.dataset.a === (T.age || 'all')));
-  const A = AGES.find(x => x.id === (T.age || 'all')); $('#ageN').textContent = A ? A.why : ''; }
+  const A = AGES.find(x => x.id === (T.age || 'all')); $('#ageN').textContent = A ? A.why : ''; try { capAtSync(); } catch (e) { } }
 $$('#typeQ button').forEach(b => b.onclick = () => { const sel = $('#use'); sel.value = b.dataset.u; sel.dispatchEvent(new Event('change', { bubbles: true })); ageSync();
   setTimeout(() => { if (EX.on) exStyle($('#ageBox'), '영상 종류 "' + b.textContent.trim() + '"', '"' + b.textContent.trim() + '"에 맞춘 화면 모양·길이로 만든 모습입니다. ' + ((USES.find(x => x.id === b.dataset.u) || {}).why || ''), true); }, 60); });
 const AGE_N = { video: 0, photo: 0 };
@@ -247,3 +273,6 @@ $$('#ageQ button').forEach(b => b.onclick = () => { const tab = TAB; if (!MOOD_B
   if (id === 'all') { toast('연령대를 "전체"로 했습니다. 지금 고른 스타일 그대로 만듭니다.'); return; }
   exMood('연령대 "' + A.n + '"', A.why + ' 지금: 스타일 "' + VSTYLES[+T.vs][0] + '", 음악 "' + MUSIC[+T.mu][0] + '", 문구 "' + CAPS[+T.cap][0] + '", 말투 "' + TONES[+T.tone][0] + '". 다시 누르면 같은 나이대의 다른 조합이 나옵니다.'); });
 ageSync();
+
+$('#bAiOrd').onclick = () => aiOrder();
+['slowMode', 'kb', 'slowLen', 'hl'].forEach(id => { const e = $('#' + id); if (e) e.addEventListener('change', () => setTimeout(() => { drawItems(); }, 0)); });

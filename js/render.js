@@ -176,6 +176,16 @@ function makePro(W, H, PRO) {
     g.restore();
   }
 }
+/* Ver0.39 (지시 39): 5~10배처럼 아주 느리게 하면 원본 한 장면이 여러 번 반복돼 뚝뚝 끊겨 보인다.
+   앞 장면과 새 장면을 시간에 맞춰 서서히 겹쳐(프레임 블렌딩) 사이를 메워 부드럽게 흐르게 한다. */
+const _fb = new WeakMap();
+function blendSrc(s) { const v = s.el; if (!v || !(s.rate < .3) || v.readyState < 2 || !s.sw) return v;
+  const k = Math.min(1, 960 / Math.max(s.sw, s.sh)), w = Math.max(2, Math.round(s.sw * k)), h = Math.max(2, Math.round(s.sh * k)); let o = _fb.get(v);
+  if (!o || o.w !== w || o.h !== h) { o = { w, h, a: mkCanvas(w, h), b: mkCanvas(w, h), out: mkCanvas(w, h), t: -1, at: 0, iv: 0 }; _fb.set(v, o); }
+  if (!v._fbcb && v.requestVideoFrameCallback) { v._fbn = 0; const tick = () => { v._fbn++; try { v.requestVideoFrameCallback(tick); } catch (e) { } }; try { v.requestVideoFrameCallback(tick); v._fbcb = 1; } catch (e) { } }
+  const now = performance.now(), ct = v._fbcb ? v._fbn : v.currentTime, ag = o.a.getContext('2d'), bg = o.b.getContext('2d');
+  if (ct !== o.t) { const jump = o.t < 0 || Math.abs(v.currentTime - (o.ct || 0)) > .4; o.ct = v.currentTime; try { if (jump) { bg.drawImage(v, 0, 0, w, h); ag.drawImage(o.b, 0, 0); o.iv = 0; } else { ag.drawImage(o.b, 0, 0); bg.drawImage(v, 0, 0, w, h); const d = now - o.at; o.iv = o.iv ? o.iv * .6 + d * .4 : d; } } catch (e) { return v; } o.t = ct; o.at = now; }
+  const f = o.iv ? Math.min(1, (now - o.at) / Math.max(16, o.iv)) : 1, g = o.out.getContext('2d'); g.globalAlpha = 1; g.drawImage(o.a, 0, 0); g.globalAlpha = f; g.drawImage(o.b, 0, 0); g.globalAlpha = 1; return o.out; }
 function makeFrameDrawer(plan, opt) {
   const { W, H } = plan, cur = mkCanvas(W, H), base = mkCanvas(W, H), snap = mkCanvas(W, H);
   const cg = cur.getContext('2d'), bg = base.getContext('2d'), sg = snap.getContext('2d');
@@ -189,8 +199,8 @@ function makeFrameDrawer(plan, opt) {
       const p = clamp(local / Math.max(.1, s.dur), 0, 1), e = p * p * (3 - 2 * p), slow = s.rate < 1 ? 1.4 : 1, k = si % 4;
       const z = k === 1 ? 1.11 - .05 * e * slow : 1.05 + .06 * e * slow, dx = k === 2 ? (e - .5) * .9 : k === 3 ? (.5 - e) * .9 : 0;
       const fill = opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1; // 모양이 다르면 크게 채워서 흐린 띠를 줄임
-      drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit, z * fill, dx, 0); }
-    else if (s.kind === 'video') drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit);
+      drawMedia(cg, blendSrc(s), s.sw, s.sh, W, H, opt.fit, z * fill, dx, 0); }
+    else if (s.kind === 'video') drawMedia(cg, blendSrc(s), s.sw, s.sh, W, H, opt.fit);
     else { const p = clamp(local / Math.max(.1, s.dur), 0, 1), fill = PRO && opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1, z = (s.kb.z0 + (s.kb.z1 - s.kb.z0) * p) * fill; drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit, z, s.kb.px * (p - .5) * 2, s.kb.py * (p - .5) * 2); }
     if (s.rate < 1 && s.kind === 'video') { bg.globalAlpha = .6; bg.drawImage(cur, 0, 0); bg.globalAlpha = 1; } else bg.drawImage(cur, 0, 0);
   }
