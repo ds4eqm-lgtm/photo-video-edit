@@ -791,21 +791,48 @@ $('#pro').addEventListener('change', kindInfo);
 // Ver0.32 (지시 32): 분위기 50가지 모두 (자주 쓰는 11개 먼저, 나머지는 [모두 보기]로 펼치기)
 const MOOD_EMO = ['🎬', '🎉', '📝', '🎥', '🍕', '☕', '🍷', '🎞', '🖤', '📢', '📰', '✈️', '💍', '🎵', '🏆', '🧸', '🔍', '⚡', '🌙', '🎄', '✨', '🎂', '🎊', '🏷', '📋', '🍳', '🍰', '🍺', '🥩', '🦐', '👨‍👩‍👧', '💑', '🐶', '⛺', '🌸', '🏖', '🍁', '❄️', '📷', '😆', '🐢', '✂️', '💥', '💕', '👻', '🎩', '📼', '🎪', '🏪', '🎤'];
 const MOOD_TOP = [0, 4, 6, 5, 1, 2, 9, 18, 40, 17];
-const MOODS = [['auto', '🤖 알아서']].concat(MOOD_TOP.concat(VSTYLES.map((v, i) => i).filter(i => !MOOD_TOP.includes(i))).map(i => [i, MOOD_EMO[i] + ' ' + VSTYLES[i][0].replace(/\s*\(.*\)$/, '')]));
+const MOODS = [['auto', '🤖 AI 추천']].concat(MOOD_TOP.concat(VSTYLES.map((v, i) => i).filter(i => !MOOD_TOP.includes(i))).map(i => [i, MOOD_EMO[i] + ' ' + VSTYLES[i][0].replace(/\s*\(.*\)$/, '')]));
 $('#moodQ').innerHTML = MOODS.map((m, i) => '<button data-v="' + m[0] + '"' + (i > 10 ? ' class="more hide"' : '') + '>' + m[1] + '</button>').join('') + '<button type="button" id="moodMore" class="mmore">＋ 50가지 모두 보기 ▾</button>';
 $('#moodMore').onclick = () => { const open = $('#moodMore').classList.toggle('open'); $$('#moodQ .more').forEach(b => b.classList.toggle('hide', !open)); $('#moodMore').textContent = open ? '－ 접기 ▴' : '＋ 50가지 모두 보기 ▾'; };
 const MOOD_BK = { video: null, photo: null }; // 분위기를 누르기 전 설정 (되돌리기용)
 $$('#moodQ button[data-v]').forEach(b => b.addEventListener('click', async () => {
   const tab = TAB; if (!MOOD_BK[tab]) MOOD_BK[tab] = Object.assign({}, S[tab]); const T = S[tab]; let vi;
-  if (b.dataset.v === 'auto') { T.kind = 'auto'; $('#kind').value = 'auto'; if (ITEMS[tab].length && !SENSED[tab]) await senseAfter(tab); else if (SENSED[tab]) applyKind(tab, SENSED[tab].kind, true); vi = +T.vs; }
+  let why = '';
+  if (b.dataset.v === 'auto') { T.kind = 'auto'; $('#kind').value = 'auto'; if (ITEMS[tab].length && !SENSED[tab]) await senseAfter(tab); else if (SENSED[tab]) applyKind(tab, SENSED[tab].kind, true);
+    const ak = [T.use, T.age, kindNow(tab), ITEMS[tab].length].join('|'); if (AIM['k' + tab] !== ak) { AIM['k' + tab] = ak; AIM[tab] = 0; } const P = aiMood(tab, AIM[tab]++); vi = P.vi; const v = VSTYLES[vi][1]; T.vs = vi; T.mu = v.mu; T.lo = v.lo; T.cap = v.ca != null ? v.ca : v.cap;
+    const A = AGES.find(x => x.id === T.age); if (A && A.id !== 'all') { T.mu = A.mu[0]; T.cap = A.cap[0]; T.tone = A.tone; P.lines.push('음악·문구·말투는 ' + A.n + '에 맞춤'); }
+    T.seed = newSeed(T.seed); why = ' 🤖 AI가 50가지 중 고른 ' + P.rank + '위 (점수 ' + P.score + '): ' + P.lines.join(' / ') + '. 다시 누르면 ' + (P.rank < 5 ? (P.rank + 1) + '위 추천이 나옵니다.' : '1위로 돌아갑니다.'); }
   else { vi = +b.dataset.v; const v = VSTYLES[vi][1]; T.vs = vi; T.mu = v.mu; T.lo = v.lo; T.cap = v.ca != null ? v.ca : v.cap; }
   const pace = VSTYLES[vi][1].pace || 1; T.pro = '1'; $('#pro').value = '1';
-  if (tab === 'video') { T.slowMode = pace >= 1.2 ? 'each' : 'last'; T.slowRate = pace >= 1.4 ? '0.25' : pace >= 1.1 ? '0.33' : '0.5'; }
+  if (tab === 'video') { T.slowMode = b.dataset.v === 'auto' ? 'ai' : pace >= 1.2 ? 'each' : 'last'; T.slowRate = pace >= 1.4 ? '0.25' : pace >= 1.1 ? '0.33' : '0.5'; }
   saveSet(); showTab(); $$('#moodQ button').forEach(x => x.classList.toggle('on', x === b));
   // Ver0.23 (지시 23): 누르면 먼저 미리 보기를 보여 주고, [이대로 만들기]를 누르면 만든다
-  if (typeof exMood === 'function' && exMood('분위기 "' + b.textContent.trim() + '"', '"' + VSTYLES[vi][0] + '" 분위기로 음악 "' + MUSIC[T.mu][0] + '", 색감 "' + LOOKS[T.lo][0] + '", 문구 "' + CAPS[T.cap][0] + '"을(를) 맞춘 모습입니다' + (ITEMS[tab].length ? ' (위에서 고른 사진으로).' : ' (샘플 사진으로).') + ' 마음에 들면 아래 [✨ 이대로 만들기]를 누르세요.')) return;
+  if (typeof exMood === 'function' && exMood('분위기 "' + b.textContent.trim() + '"', '"' + VSTYLES[vi][0] + '" 분위기로 음악 "' + MUSIC[T.mu][0] + '", 색감 "' + LOOKS[T.lo][0] + '", 문구 "' + CAPS[T.cap][0] + '"을(를) 맞춘 모습입니다' + (ITEMS[tab].length ? ' (위에서 고른 사진으로).' : ' (샘플 사진으로).') + why + ' 마음에 들면 아래 [✨ 이대로 만들기]를 누르세요.')) return;
   if (!ITEMS[tab].length) { toast('분위기를 맞췄습니다: ' + VSTYLES[vi][0] + '. 이제 ①에서 ' + (tab === 'video' ? '동영상' : '사진') + '을 고르거나 [🍝 샘플로 먼저 해 보기]를 누르면 바로 만들 수 있습니다.', 8000); return; }
   toast('"' + VSTYLES[vi][0] + '" 분위기로 음악·색감·문구·장면 넘김·슬로우를 맞추고 바로 만듭니다.', 6000); $('#bMake').click(); }));
+
+/* ===== 🤖 AI 추천 분위기 (Ver0.41, 지시 41): 50가지 분위기마다 점수를 매겨 가장 어울리는 것을 고른다.
+   찍은 내용(음식·카페·야경…), 밝기·색·움직임(사진·영상 품질), 영상 종류(쇼츠·릴스·유튜브·네이버…), 보는 연령대, 지금 계절을 함께 본다. 모두 모바일 폰 안에서 판단 */
+const AIM = { video: 0, photo: 0 };
+const USE_VS = { shorts: [41, 17, 39, 13, 4], reels: [17, 41, 5, 13, 43], tiktok: [41, 39, 17, 13, 1], insta: [5, 38, 17, 26, 3], youtube: [0, 16, 24, 25, 49], place: [24, 48, 4, 9, 6], receipt: [4, 24, 28, 3, 2], blog: [2, 3, 24, 25, 11], kakao: [30, 2, 20, 3, 21], kakaoL: [30, 2, 20, 3, 21] };
+function aiMood(tab, n) { const T = S[tab], items = ITEMS[tab], k = kindNow(tab), K = KINDS[k] || { n: '일상' }, A = AGES.find(x => x.id === T.age), ag = A && A.id !== 'all' ? +A.id : 0;
+  let br = 0, sat = 0, mo = 0, nb = 0, nm = 0;
+  items.forEach(it => { if (it.ps) { br += it.ps.br; sat += it.ps.sat; nb++; } if (it.sc && it.sc.length) { const m = it.sc.reduce((s, x) => s + (x.mo || 0), 0) / it.sc.length, b = it.sc.reduce((s, x) => s + (x.br || 0), 0) / it.sc.length; mo += m; nm++; br += b; nb++; } });
+  br = nb ? br / nb : 128; sat = nb && tab === 'photo' ? sat / nb : .35; mo = nm ? mo / nm : 0;
+  const mon = new Date().getMonth() + 1, season = mon >= 3 && mon <= 5 ? [34, '봄'] : mon >= 6 && mon <= 8 ? [35, '여름'] : mon >= 9 && mon <= 11 ? [36, '가을'] : [37, '겨울'], xmas = mon === 12;
+  const first = ALT[k] || ALT.other, uv = USE_VS[T.use] || [], useN = (USES.find(x => x.id === T.use) || {}).n;
+  const all = VSTYLES.map((V, i) => { const v = V[1], pace = v.pace || 1, why = []; let s = 0;
+    const ki = first.indexOf(i); if (ki >= 0) { s += 3 - ki * .4; why.push('찍은 내용 "' + K.n + '"에 어울림'); }
+    const ui = uv.indexOf(i); if (ui >= 0) { s += 2.4 - ui * .3; why.push('"' + useN + '"에 잘 맞음'); }
+    if (A && A.vs && A.vs.includes(i)) { s += 2.2; why.push(A.n + '가 좋아하는 분위기'); }
+    if (ag >= 50 && pace >= 1.2) { s -= 2; } if (ag && ag <= 20 && pace < .95) s -= 1.5; if (ag >= 50 && pace < 1) { s += .6; }
+    if (nb && br < 70 && [18, 27, 13, 20].includes(i)) { s += 1.5; why.push('화면이 어두운 편(밝기 ' + Math.round(br) + ')이라 밤 분위기가 자연스러움'); }
+    if (nb && br > 150 && sat > .4 && [10, 26, 34, 35, 15].includes(i)) { s += 1.2; why.push('밝고 색이 화사함'); }
+    if (nm && mo > 25 && [41, 14, 42, 13, 25].includes(i)) { s += 1.3; why.push('움직임이 많은 영상'); }
+    if (nm && mo < 8 && [40, 6, 5, 16].includes(i)) { s += 1; why.push('움직임이 잔잔한 영상'); }
+    if (i === season[0]) { s += .8; why.push('지금은 ' + season[1]); } if (xmas && i === 19) { s += 1.2; why.push('12월 연말'); }
+    if (i === 0 && !T.use) s += .3; return { vi: i, s, why }; }).sort((a, b) => b.s - a.s);
+  const r = n % 5, p = all[r]; return { vi: p.vi, rank: r + 1, score: Math.round(p.s * 10) / 10, lines: p.why.length ? p.why : ['특별히 치우친 점이 없어 무난한 분위기'] }; }
 
 /* ===== 자동 추천 (Ver0.14, 지시 14): 누를 때마다 내용에 맞는 다른 조합을 골라 준다 (바로 만들지는 않음) ===== */
 const ALT = { food: [4, 28, 6, 24, 0, 25], cafe: [26, 5, 38, 2, 31], fashion: [9, 13, 17, 43, 0], beauty: [9, 12, 40, 10, 43], swim: [35, 17, 11, 1, 13], place: [48, 6, 2, 20, 0], night: [18, 31, 43, 13, 0], nature: [11, 33, 34, 30, 2], other: [2, 3, 20, 30, 0] };
