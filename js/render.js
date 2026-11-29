@@ -11,7 +11,31 @@ function rrect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath();
 
 /* 사진·영상 한 장면을 화면 크기에 맞춰 그리기 (fit: blur 흐린 배경 / cover 꽉 채우기), zoom·pan은 천천히 움직이기 */
 const _tiny = mkCanvas(32, 32);
+/* Ver0.43 (지시 43): 맞추는 방법 10가지. 흰·검은·사진 색 여백, 액자, 둥근 카드, 영화 띠, 가운데 확대, 분할 화면 */
+const _avgC = mkCanvas(4, 4), _avg = new WeakMap();
+function avgColor(src) { const now = performance.now(), o = _avg.get(src); if (o && now - o.t < 600) return o.c;
+  let c = 'rgb(60,50,45)'; try { const g = _avgC.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, 4, 4); const d = g.getImageData(0, 0, 4, 4).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < 64; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+    const k = .7; c = 'rgb(' + Math.round(r / 16 * k) + ',' + Math.round(gg / 16 * k) + ',' + Math.round(b / 16 * k) + ')'; } catch (e) { } _avg.set(src, { t: now, c }); return c; }
 function drawMedia(g, src, sw, sh, W, H, fit, zoom, px, py) {
+  if (!sw || !sh) return;
+  zoom = zoom || 1; px = px || 0; py = py || 0;
+  const inner = (x, y, w, h, z) => { const s = Math.min(w / sw, h / sh) * (z || 1), iw = sw * s, ih = sh * s; return [x + (w - iw) / 2 + px * w * .03, y + (h - ih) / 2 + py * h * .03, iw, ih]; };
+  if (fit === 'white' || fit === 'black' || fit === 'color') { g.fillStyle = fit === 'white' ? '#fbfaf7' : fit === 'black' ? '#0b0b0b' : avgColor(src); g.fillRect(0, 0, W, H);
+    const m = Math.min(W, H) * (fit === 'white' ? .06 : .03), r = inner(m, m, W - m * 2, H - m * 2, zoom); try { g.drawImage(src, r[0], r[1], r[2], r[3]); } catch (e) { } return; }
+  if (fit === 'frame' || fit === 'card') { drawMediaBase(g, src, sw, sh, W, H, 'blur', 1, 0, 0); g.fillStyle = 'rgba(0,0,0,' + (fit === 'card' ? .35 : .18) + ')'; g.fillRect(0, 0, W, H);
+    const m = Math.min(W, H) * (fit === 'card' ? .13 : .1), r = inner(m, m, W - m * 2, H - m * 2, zoom), b = fit === 'frame' ? Math.min(W, H) * .035 : 0, rad = Math.min(W, H) * .05;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = Math.min(W, H) * .05; g.shadowOffsetY = Math.min(W, H) * .015; g.fillStyle = '#fff';
+    if (fit === 'frame') g.fillRect(r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2.6); else { rrect(g, r[0], r[1], r[2], r[3], rad); g.fill(); }
+    g.restore(); g.save(); if (fit === 'card') { rrect(g, r[0], r[1], r[2], r[3], rad); g.clip(); } try { g.drawImage(src, r[0], r[1], r[2], r[3]); } catch (e) { } g.restore(); return; }
+  if (fit === 'cinema') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const bh = Math.min(H, W / 2.35 * (W < H ? 1.35 : 1)), y = (H - bh) / 2;
+    g.save(); g.beginPath(); g.rect(0, y, W, bh); g.clip(); g.translate(0, y); drawMediaBase(g, src, sw, sh, W, bh, 'cover', zoom, px, py); g.restore(); return; }
+  if (fit === 'zoom') { drawMediaBase(g, src, sw, sh, W, H, 'cover', zoom * 1.3, px, py); return; }
+  if (fit === 'split') { const v = H >= W, a = v ? H / 2 : W / 2, gap = Math.max(2, Math.round(Math.min(W, H) * .01));
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.save(); g.beginPath(); v ? g.rect(0, 0, W, a - gap / 2) : g.rect(0, 0, a - gap / 2, H); g.clip(); drawMediaBase(g, src, sw, sh, v ? W : a - gap / 2, v ? a - gap / 2 : H, 'cover', zoom, px, py); g.restore();
+    g.save(); g.beginPath(); v ? g.rect(0, a + gap / 2, W, a - gap / 2) : g.rect(a + gap / 2, 0, a - gap / 2, H); g.clip(); v ? g.translate(0, a + gap / 2) : g.translate(a + gap / 2, 0); drawMediaBase(g, src, sw, sh, v ? W : a - gap / 2, v ? a - gap / 2 : H, 'cover', zoom * 1.9, -px, -py); g.restore(); return; }
+  drawMediaBase(g, src, sw, sh, W, H, fit, zoom, px, py); }
+function drawMediaBase(g, src, sw, sh, W, H, fit, zoom, px, py) {
   if (!sw || !sh) return;
   zoom = zoom || 1; px = px || 0; py = py || 0;
   if (fit === 'blur' && Math.abs(sw / sh - W / H) > 0.02) {
@@ -60,7 +84,7 @@ function wrapLines(g, text, maxW) { const out = []; for (const para of String(te
 function capFont(st, px) { return (st.w || 400) + ' ' + Math.round(px) + 'px "' + st.f + '", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; }
 function drawCaption(g, W, H, text, st, ti, to, scale, posOver) {
   if (!text) return; text = (st.pre || '') + text;
-  const px = Math.min(W, H) * .068 * (st.sz || 1) * (scale || 1), lh = px * 1.28, pos = posOver || st.pos || 'bottom';
+  const px = Math.min(W, H) * .08 * (st.sz || 1) * (scale || 1), lh = px * 1.28, pos = posOver || st.pos || 'bottom';
   ti = ti == null ? 99 : ti; to = to == null ? 99 : to;
   const e = easeOut(ti / .5), out = clamp(to / .35, 0, 1);
   let alpha = out, dx = 0, dy = 0, sc = 1;
@@ -92,7 +116,7 @@ function drawCaption(g, W, H, text, st, ti, to, scale, posOver) {
     if (st.box === 'under') { g.fillStyle = bc; g.fillRect(left - px * .1, y + px * .3, w + px * .2, px * .2); }
     if (st.box === 'mark') { g.fillStyle = bc; g.fillRect(left - px * .15, y - px * .05, w + px * .3, px * .55); }
     g.textAlign = align;
-    if (st.box === 'shadow') { g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = px * .3; g.shadowOffsetY = px * .06; }
+    if (st.box === 'shadow') { g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = px * .12; g.strokeText(l, lx, y); g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = px * .35; g.shadowOffsetY = px * .06; }
     if (st.box === 'neon') { g.shadowColor = bc; g.shadowBlur = px * .7; g.fillStyle = st.col || '#fff'; g.fillText(l, lx, y); g.fillText(l, lx, y); g.shadowBlur = px * .2; g.strokeStyle = bc; g.lineWidth = Math.max(1, px * .04); g.strokeText(l, lx, y); }
     if (st.box === 'outline' || (st.st && st.box !== 'neon')) { g.lineJoin = 'round'; g.strokeStyle = st.st || '#000'; g.lineWidth = px * (st.box === 'outline' ? .22 : .1); g.strokeText(l, lx, y); }
     g.fillStyle = st.col || '#fff'; g.fillText(l, lx, y); g.shadowColor = 'transparent'; g.shadowBlur = 0; });
@@ -238,9 +262,9 @@ function makeFrameDrawer(plan, opt) {
     // 문구
     for (const c of plan.caps) if (t >= c.t0 && t < c.t1) {
       if (c.kind === 'outro') { const a = clamp((t - c.t0) / .6, 0, 1); g.fillStyle = 'rgba(0,0,0,' + (.5 * a) + ')'; g.fillRect(0, 0, W, H); drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, 1.15 * CB, 'center');
-        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .55 * CB, 'bottom'); }
+        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .7 * CB, 'bottom'); }
       else { drawCaption(g, W, H, c.text, opt.cap, t - c.t0, c.t1 - t, (c.kind === 'title' ? 1.3 : 1) * CB);
-        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .6 * CB, 'bottom'); } }
+        if (c.sub) drawCaption(g, W, H, c.sub, { f: 'Noto Sans KR', w: 700, col: '#fff', box: 'shadow', an: 'fade' }, t - c.t0 - .4, c.t1 - t, .78 * CB, 'bottom'); } }
     return si;
   };
 }

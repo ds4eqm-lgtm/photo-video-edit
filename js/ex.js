@@ -11,8 +11,11 @@ function exImg(src) { return new Promise(r => { const im = new Image(); im.onloa
 function exVid(src) { return new Promise(r => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.loop = true; v.preload = 'auto';
   v.onloadeddata = () => r(v); v.onerror = () => r(null); v.src = src; setTimeout(() => r(v.readyState >= 2 ? v : null), 8000); }); }
 async function exPhotos() { // 미리 보기에 쓸 사진 3장: 위에서 고른 사진 → 없으면 샘플
-  const mine = ITEMS.photo.filter(x => x.el).slice(0, 3); if (mine.length >= 2) return mine.map(x => ({ el: x.el, sw: x.sw, sh: x.sh, cap: '' }));
-  const vf = await exVidFrames(); if (vf.length >= 2) return vf;
+  // Ver0.42 고침: 지금 보고 있는 칸(동영상/사진)에서 고른 것을 먼저 쓴다 (동영상 칸인데 사진 칸의 피자가 나오던 것)
+  const mine = ITEMS.photo.filter(x => x.el).slice(0, 3), mp = () => mine.map(x => ({ el: x.el, sw: x.sw, sh: x.sh, cap: '' }));
+  if (TAB === 'photo' && mine.length >= 2) return mp();
+  const vf = await exVidFrames(); if (vf.length >= 2 || (TAB === 'video' && vf.length)) return vf;
+  if (mine.length >= 2) return mp();
   if (!EX.media) EX.media = (await Promise.all(['samples/pizza_p2.jpg', 'samples/sushi_p13.jpg', 'samples/pasta_p14.jpg'].map(exImg))).filter(Boolean);
   return EX.media; }
 /* 동영상만 고른 경우: 고른 영상에서 장면 3개를 사진처럼 떠서 미리 보기에 쓴다 (원본은 그대로) */
