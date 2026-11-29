@@ -100,7 +100,12 @@ const SAMPLE_LIST = [
 "samples/teppan_p14.jpg",
 "samples/teppan_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/teppan_s1.jpg",
+"samples/teppan_s2.jpg",
+"samples/teppan_s3.jpg",
+"samples/teppan_s4.jpg"
+],
 "th": "samples/teppan_th.jpg"
 },
 {
