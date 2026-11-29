@@ -347,7 +347,12 @@ const SAMPLE_LIST = [
 "samples/fashion_p14.jpg",
 "samples/fashion_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/fashion_s1.jpg",
+"samples/fashion_s2.jpg",
+"samples/fashion_s3.jpg",
+"samples/fashion_s4.jpg"
+],
 "th": "samples/fashion_th.jpg"
 },
 {
@@ -378,7 +383,12 @@ const SAMPLE_LIST = [
 "samples/beauty_p14.jpg",
 "samples/beauty_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/beauty_s1.jpg",
+"samples/beauty_s2.jpg",
+"samples/beauty_s3.jpg",
+"samples/beauty_s4.jpg"
+],
 "th": "samples/beauty_th.jpg"
 }
 ];
