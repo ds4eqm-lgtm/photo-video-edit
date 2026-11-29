@@ -203,7 +203,12 @@ const SAMPLE_LIST = [
 "samples/chef_p14.jpg",
 "samples/chef_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/chef_s1.jpg",
+"samples/chef_s2.jpg",
+"samples/chef_s3.jpg",
+"samples/chef_s4.jpg"
+],
 "th": "samples/chef_th.jpg"
 },
 {
@@ -234,7 +239,12 @@ const SAMPLE_LIST = [
 "samples/laura_p14.jpg",
 "samples/laura_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/laura_s1.jpg",
+"samples/laura_s2.jpg",
+"samples/laura_s3.jpg",
+"samples/laura_s4.jpg"
+],
 "th": "samples/laura_th.jpg"
 },
 {
@@ -265,7 +275,12 @@ const SAMPLE_LIST = [
 "samples/hall_p14.jpg",
 "samples/hall_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/hall_s1.jpg",
+"samples/hall_s2.jpg",
+"samples/hall_s3.jpg",
+"samples/hall_s4.jpg"
+],
 "th": "samples/hall_th.jpg"
 },
 {
@@ -296,7 +311,12 @@ const SAMPLE_LIST = [
 "samples/night_p14.jpg",
 "samples/night_p15.jpg"
 ],
-"s": [],
+"s": [
+"samples/night_s1.jpg",
+"samples/night_s2.jpg",
+"samples/night_s3.jpg",
+"samples/night_s4.jpg"
+],
 "th": "samples/night_th.jpg"
 },
 {

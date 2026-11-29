@@ -73,3 +73,63 @@ coffee 사진 12: File:Latte art 3.jpg / 만든 분: Kim Sanso / 허락: CC0 / h
 coffee 사진 13: File:Latte art 3 2018-12-05.jpg / 만든 분: FASTILY / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_3_2018-12-05.jpg
 coffee 사진 14: File:Latte art 4.jpg / 만든 분: Kim Sanso / 허락: CC0 / https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg
 coffee 사진 15: File:Latte art in the style of a feather.jpg / 만든 분: GeorgeMichaelFarewell / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Latte_art_in_the_style_of_a_feather.jpg
+hall 사진 1: File:Bonefish Grill restaurant interior in Marlton, New Jersey 02.jpg / 만든 분: Harrison Keely / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:Bonefish_Grill_restaurant_interior_in_Marlton,_New_Jersey_02.jpg
+hall 사진 2: File:Bonefish Grill restaurant interior in Marlton, New Jersey 03.jpg / 만든 분: Harrison Keely / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:Bonefish_Grill_restaurant_interior_in_Marlton,_New_Jersey_03.jpg
+hall 사진 3: File:Caesar's restaurant interior 2019.jpg / 만든 분: Keizers / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Caesar's_restaurant_interior_2019.jpg
+hall 사진 4: File:Childs' Restaurant building interior (84200).jpg / 만든 분: Rhododendrites / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Childs'_Restaurant_building_interior_(84200).jpg
+hall 사진 5: File:Interior d'un restaurant al carrer de la Corretgeria, València.jpg / 만든 분: Joanbanjo / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Interior_d'un_restaurant_al_carrer_de_la_Corretgeria,_València.jpg
+hall 사진 6: File:Interior of Bucci Restaurant, Brisbane.jpg / 만든 분: Kgbo / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Interior_of_Bucci_Restaurant,_Brisbane.jpg
+hall 사진 7: File:Interior of glamorous restaurant.jpg / 만든 분: Shixart1985 / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Interior_of_glamorous_restaurant.jpg
+hall 사진 8: File:McCormick & Schmick's Seafood Restaurant interior in Philadelphia, Pennsylvania 01.jpg / 만든 분: Harrison Keely / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:McCormick_&_Schmick's_Seafood_Restaurant_interior_in_Philadelphia,_Pennsylvania_01.jpg
+hall 사진 9: File:McCormick & Schmick's Seafood Restaurant interior in Philadelphia, Pennsylvania 03.jpg / 만든 분: Harrison Keely / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:McCormick_&_Schmick's_Seafood_Restaurant_interior_in_Philadelphia,_Pennsylvania_03.jpg
+hall 사진 10: File:Restaurant Näsinneula.jpg / 만든 분: kallerna / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Restaurant_Näsinneula.jpg
+hall 사진 11: File:Restaurant in Place D'Youville, Quebec City.jpg / 만든 분: Wilfredor / 허락: CC0 / https://commons.wikimedia.org/wiki/File:Restaurant_in_Place_D'Youville,_Quebec_City.jpg
+hall 사진 12: File:Restaurant in The Musée d'Orsay.jpg / 만든 분: Ignis / 허락: CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Restaurant_in_The_Musée_d'Orsay.jpg
+hall 사진 13: File:Restaurant interior, The Riverhead.jpg / 만든 분: Bjankuloski06 / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:Restaurant_interior,_The_Riverhead.jpg
+hall 사진 14: File:Restaurant room of Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg / 만든 분: Basile Morin / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Restaurant_room_of_Amantaka_luxury_Resort_&_Hotel_in_Luang_Prabang_Laos.jpg
+hall 사진 15: File:The interior of a North Italia restaurant in Dunwoody, Georgia.jpg / 만든 분: Harrison Keely / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:The_interior_of_a_North_Italia_restaurant_in_Dunwoody,_Georgia.jpg
+night 사진 1: File:At New York City 2025 001 - Hudson Yards skyline, New York, at night.jpg / 만든 분: Photograph by Mike Peel (www.mikepeel.net). / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:At_New_York_City_2025_001_-_Hudson_Yards_skyline,_New_York,_at_night.jpg
+night 사진 2: File:Chateau Frontenac illuminated at night in Quebec City.jpg / 만든 분: Wilfredor / 허락: CC0 / https://commons.wikimedia.org/wiki/File:Chateau_Frontenac_illuminated_at_night_in_Quebec_City.jpg
+night 사진 3: File:Ho Chi Minh City Skyline (night).jpg / 만든 분: Jim 陳 / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_Skyline_(night).jpg
+night 사진 4: File:Kansas City, MO skyline at night.jpg / 만든 분: Lasse Fuss / 허락: CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Kansas_City,_MO_skyline_at_night.jpg
+night 사진 5: File:Long Island City New York May 2015 panorama 3.jpg / 만든 분: King of Hearts / 허락: CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Long_Island_City_New_York_May_2015_panorama_3.jpg
+night 사진 6: File:Lower Manhattan from Jersey City September 2020 panorama.jpg / 만든 분: King of Hearts / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_September_2020_panorama.jpg
+night 사진 7: File:Manhattan at night north of Rockefeller Center (11226).jpg / 만든 분: Rhododendrites / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Manhattan_at_night_north_of_Rockefeller_Center_(11226).jpg
+night 사진 8: File:Midtown Manhattan from Jersey City September 2020 HDR.jpg / 만든 분: King of Hearts / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Midtown_Manhattan_from_Jersey_City_September_2020_HDR.jpg
+night 사진 9: File:New-York-City-night-skyline-September-2014.jpg / 만든 분: Acediscovery / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:New-York-City-night-skyline-September-2014.jpg
+night 사진 10: File:NewYork-Skyline-night-May-2007.jpg / 만든 분: Acediscovery / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:NewYork-Skyline-night-May-2007.jpg
+night 사진 11: File:New York City night skyline by 500px 1.jpg / 만든 분: Sarah Meyer / 허락: CC BY 3.0 / https://commons.wikimedia.org/wiki/File:New_York_City_night_skyline_by_500px_1.jpg
+night 사진 12: File:Porto Alegre - Brazil Landscape-Night.jpg / 만든 분: Felipe Valduga from Porto Alegre, Brazil / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Porto_Alegre_-_Brazil_Landscape-Night.jpg
+night 사진 13: File:Price Building illuminated at night in Quebec City.jpg / 만든 분: Wilfredor / 허락: CC0 / https://commons.wikimedia.org/wiki/File:Price_Building_illuminated_at_night_in_Quebec_City.jpg
+night 사진 14: File:Quebec City skyline at night from the Saint Lawrence River.jpg / 만든 분: Hayden Soloviev / 허락: CC BY 4.0 / https://commons.wikimedia.org/wiki/File:Quebec_City_skyline_at_night_from_the_Saint_Lawrence_River.jpg
+night 사진 15: File:Québec city at night, view from Lévis city.jpg / 만든 분: Wilfredor / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Québec_city_at_night,_view_from_Lévis_city.jpg
+chef 사진 1: File:Gujeolpan Cooking 03 (28753864095).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Gujeolpan_Cooking_03_(28753864095).jpg
+chef 사진 2: File:Gujeolpan Cooking 04 (28469680720).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Gujeolpan_Cooking_04_(28469680720).jpg
+chef 사진 3: File:Gujeolpan Cooking 10 (28676397911).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Gujeolpan_Cooking_10_(28676397911).jpg
+chef 사진 4: File:Gujeolpan Cooking 11 (28469659490).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Gujeolpan_Cooking_11_(28469659490).jpg
+chef 사진 5: File:Gujeolpan Cooking 16 (28648603732).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Gujeolpan_Cooking_16_(28648603732).jpg
+chef 사진 6: File:Gujeolpan Cooking 17.jpg / 만든 분: korea.net / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Gujeolpan_Cooking_17.jpg
+chef 사진 7: File:Hwachae Cooking 01 (26148495185).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Hwachae_Cooking_01_(26148495185).jpg
+chef 사진 8: File:Hwachae Cooking 07 (25543714564).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Hwachae_Cooking_07_(25543714564).jpg
+chef 사진 9: File:Hwachae Cooking 09 (25875613300).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Hwachae_Cooking_09_(25875613300).jpg
+chef 사진 10: File:Hwachae Cooking 11 (26071019682).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Hwachae_Cooking_11_(26071019682).jpg
+chef 사진 11: File:Hwajeon Cooking 07 (26055601772).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Hwajeon_Cooking_07_(26055601772).jpg
+chef 사진 12: File:Hwajeon Cooking 08 (26055599972).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Hwajeon_Cooking_08_(26055599972).jpg
+chef 사진 13: File:Hwajeon Cooking 11 (25545421393).jpg / 만든 분: Republic of  Korea from Seoul, Republic of Korea / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Hwajeon_Cooking_11_(25545421393).jpg
+chef 사진 14: File:Korea Food Plaza (4347867844).jpg / 만든 분: Herry Lawford from Stockbridge, UK / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Korea_Food_Plaza_(4347867844).jpg
+chef 사진 15: File:Korean pancakes.jpg / 만든 분: yearofeats / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Korean_pancakes.jpg
+laura 사진 1: File:Cooking Class (5357376313).jpg / 만든 분: Ryan Snyder / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Cooking_Class_(5357376313).jpg
+laura 사진 2: File:Cooking Class at Mozaic (8056044088).jpg / 만든 분: Ubud Writers Festival / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Cooking_Class_at_Mozaic_(8056044088).jpg
+laura 사진 3: File:Cooking Class at Mozaic (8056050774).jpg / 만든 분: Ubud Writers Festival / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Cooking_Class_at_Mozaic_(8056050774).jpg
+laura 사진 4: File:Cooking class, Hoi An (45504197505).jpg / 만든 분: Isabell Schulz / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Cooking_class,_Hoi_An_(45504197505).jpg
+laura 사진 5: File:Cooking class, Hoi An (46366000642).jpg / 만든 분: Isabell Schulz / 허락: CC BY-SA 2.0 / https://commons.wikimedia.org/wiki/File:Cooking_class,_Hoi_An_(46366000642).jpg
+laura 사진 6: File:Cooking spaghetti at a culinary class in Baozhong Junior High School 20130426.jpg / 만든 분: 褒忠國中 雲端網 / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Cooking_spaghetti_at_a_culinary_class_in_Baozhong_Junior_High_School_20130426.jpg
+laura 사진 7: File:EFMP Families Enjoy German Cooking Class (6861314).jpg / 만든 분: U.S. Air Force photo by Staff Sgt. Susan Roberts / 허락: Public domain / https://commons.wikimedia.org/wiki/File:EFMP_Families_Enjoy_German_Cooking_Class_(6861314).jpg
+laura 사진 8: File:EFMP Families Enjoy German Cooking Class (6861319).jpg / 만든 분: U.S. Air Force photo by Staff Sgt. Susan Roberts / 허락: Public domain / https://commons.wikimedia.org/wiki/File:EFMP_Families_Enjoy_German_Cooking_Class_(6861319).jpg
+laura 사진 9: File:Preparing Sushi in Israeli Cooking classes.jpg / 만든 분: בר / 허락: CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Preparing_Sushi_in_Israeli_Cooking_classes.jpg
+laura 사진 10: File:Summer Scholars Cooking Class (9549845508).jpg / 만든 분: roanokecollege / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Summer_Scholars_Cooking_Class_(9549845508).jpg
+laura 사진 11: File:Wikimedians at cannoli cooking class - Wiki Loves Sicilia 2024 (1).jpg / 만든 분: Sannita / 허락: CC BY-SA 4.0 / https://commons.wikimedia.org/wiki/File:Wikimedians_at_cannoli_cooking_class_-_Wiki_Loves_Sicilia_2024_(1).jpg
+laura 사진 12: File:ZSP2 – cooking school in Tomaszów Mazowiecki, class room.jpg / 만든 분: WrS.tm.pl / 허락: Public domain / https://commons.wikimedia.org/wiki/File:ZSP2_–_cooking_school_in_Tomaszów_Mazowiecki,_class_room.jpg
+laura 사진 13: File:Baker woman's hands kneading bread dough.jpg / 만든 분: Shixart1985 / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Baker_woman's_hands_kneading_bread_dough.jpg
+laura 사진 14: File:Bread machine kneading dough.jpg / 만든 분: Your Best Digs / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Bread_machine_kneading_dough.jpg
+laura 사진 15: File:Chocolate dough (5958994409).jpg / 만든 분: Jeremy Keith from Brighton & Hove, United Kingdom / 허락: CC BY 2.0 / https://commons.wikimedia.org/wiki/File:Chocolate_dough_(5958994409).jpg
