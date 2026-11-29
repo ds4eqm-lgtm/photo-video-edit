@@ -105,6 +105,7 @@ for (const f of TAB_FIELDS) { const e = $('#' + f); if (!e) continue; e.addEvent
   useWhy(); slowChips(); try { kindInfo(); } catch (x) { }
   if (f === 'vs') { const v = VSTYLES[+e.value][1]; S[TAB].mu = v.mu; S[TAB].lo = v.lo; S[TAB].cap = v.ca; $("#mu").value = v.mu; $("#lo").value = v.lo; $("#cap").value = v.ca; toast('어울리는 음악·화질 스타일·문구 스타일도 함께 골랐습니다. 따로 바꿔도 됩니다.'); }
   saveSet(); preview(); }); }
+$('#shop').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#kw').focus(); } });
 for (const f of ['shop', 'kw', 'place']) $('#' + f).addEventListener('input', e => { SHARED[f] = e.target.value; saveSet(); if (f !== 'place') { preview(); try { capAtSync(); } catch (x) { } } });
 $('#myName').addEventListener('change', e => { SHARED.name = e.target.value.trim(); saveSet(); beat(); });
 $$('nav.tabs button').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; showTab(); }));
@@ -686,6 +687,16 @@ function micJoin(field, base, said) {
   if (field === 'shop') return said;
   const b = base.replace(/\s+$/, ''); return b ? b + ' ' + said : said;
 }
+/* Ver0.44 (지시 44): 말 끝에 "엔터"라고 하면 그 말은 빼고 보내기를 누른 것처럼.
+   올릴 글 → 마지막에 쓴 보내기 단추(처음엔 카카오톡), 가게 이름 → 키워드 칸으로 넘어감, 키워드 → 입력을 마치고 미리 보기 */
+const ENTER_RE = /[\s,.]*(엔터\s*(키|쳐|치기|눌러|누르기|쳐\s*줘|눌러\s*줘)?|enter)[\s,.!?]*$/i;
+function micEnter(field, text) { const m = String(text || '').match(ENTER_RE); return m ? { text: text.slice(0, m.index).trim(), go: true } : { text, go: false }; }
+function micGo(field) { micStop(); const name = { kw: '키워드', shop: '가게 이름', desc: '올릴 글' }[field];
+  if (field === 'shop') { const k = $('#kw'); k.focus(); toast('"엔터": 가게 이름을 넣고 키워드 칸으로 넘어갑니다.', 5000); return; }
+  if (field === 'kw') { $('#kw').blur(); try { preview(); } catch (e) { } toast('"엔터": 키워드 넣기를 마쳤습니다. 미리 보기에 바로 들어갑니다.', 5000); return; }
+  if (field === 'desc') { const id = lsG('lastSend') || 'oKakao', b = $('#' + id); if (!b || $('#out').classList.contains('hide')) { toast('"엔터": 글을 넣었습니다. 영상을 만든 뒤 보내기 단추를 누르면 함께 보내집니다.', 6000); return; }
+    toast('"엔터": ' + b.textContent.trim() + '를 누릅니다.', 4000); setTimeout(() => b.click(), 300); } }
+['oKakao', 'oPlace', 'oYt', 'oOther'].forEach(id => { const b = $('#' + id); if (b) b.addEventListener('click', () => lsS('lastSend', id)); });
 function micPut(field, text) {
   const el = $('#' + field); el.value = text;
   el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -694,7 +705,7 @@ window.pveVoice = (field, text) => { // 앱판: 모바일 폰 음성 입력 결�
   const el = $('#' + field); if (!el) return;
   document.querySelectorAll('.mic').forEach(b => b.classList.remove('on')); idle();
   if (!text) { toast('말씀을 알아듣지 못했습니다. 🎤 단추를 다시 눌러 주세요.'); return; }
-  micPut(field, micJoin(field, el.value, text)); toast('넣었습니다: ' + text);
+  const E = micEnter(field, text); if (E.text) micPut(field, micJoin(field, el.value, E.text)); toast('넣었습니다: ' + (E.text || '(엔터)')); if (E.go) setTimeout(() => micGo(field), 400);
 };
 function micStop() { try { MIC.rec && MIC.rec.stop(); } catch (e) { } }
 function micStart(field, btn) {
@@ -708,7 +719,7 @@ function micStart(field, btn) {
   if (APP && !APP.listen) { el.focus(); toast('이 앱판은 아직 예전 판이라 말로 넣기가 없습니다. 맨 위 [앱 새 판 받기]를 눌러 한 번만 설치해 주세요. 지금은 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요.', 10000); return; }
   if (!SR) { el.focus(); toast('이 브라우저는 바로 받아쓰기가 안 됩니다. 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요. 크롬·엣지·삼성 인터넷·사파리에서는 이 단추로 됩니다.', 9000); return; }
   const r = new SR(); r.lang = 'ko-KR'; r.interimResults = true; r.continuous = field !== 'shop'; r.maxAlternatives = 1;
-  MIC.rec = r; MIC.field = field; MIC.btn = btn; MIC.base = el.value; let fin = '';
+  MIC.rec = r; MIC.field = field; MIC.btn = btn; MIC.base = el.value; let fin = '', goAfter = false;
   btn.classList.add('on'); job('말로 넣기 (' + name + ')', '마이크 켜는 중…', -1, '🎤 다시 누르면 멈춤');
   let heard = false; // 4초 안에 마이크가 켜지지 않으면(카톡 안 화면·일부 브라우저) 글자판 마이크로 안내
   const wd = setTimeout(() => { if (!heard && MIC.rec === r) { try { r.abort(); } catch (e) { } el.focus(); toast('이 화면에서는 바로 받아쓰기가 켜지지 않습니다. 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요. (카카오톡 안에서 열었다면 오른쪽 위 ⋮ → 다른 브라우저로 열기, 크롬에서는 이 단추가 됩니다)', 12000); } }, 4000);
@@ -717,9 +728,11 @@ function micStart(field, btn) {
     let tmp = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) { fin = fin ? (field === 'kw' ? fin + ', ' + t.trim() : fin + ' ' + t.trim()) : t.trim(); } else tmp += t;
+      if (e.results[i].isFinal) { const E = micEnter(field, t.trim()); if (E.text) fin = fin ? (field === 'kw' ? fin + ', ' + E.text : fin + ' ' + E.text) : E.text; if (E.go) { goAfter = true; } } else tmp += t;
     }
+    if (goAfter) tmp = '';
     micPut(field, micJoin(field, MIC.base, (fin + ' ' + tmp).trim()));
+    if (goAfter) { try { r.stop(); } catch (x) { } return; }
     job(null, tmp ? '받아 적는 중: ' + tmp : '듣는 중… 이어서 말씀하세요', -1);
   };
   r.onerror = e => {
@@ -731,6 +744,7 @@ function micStart(field, btn) {
     btn.classList.remove('on'); if (MIC.rec === r) MIC.rec = null;
     micPut(field, micJoin(field, MIC.base, fin)); idle();
     if (fin) toast('넣었습니다: ' + fin);
+    if (goAfter) setTimeout(() => micGo(field), 300);
   };
   try { r.start(); } catch (e) { MIC.rec = null; btn.classList.remove('on'); idle(); el.focus(); toast('받아쓰기를 시작하지 못했습니다. 글자판의 🎤 단추를 눌러 말씀하세요.'); }
 }
