@@ -689,6 +689,20 @@ async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = n
   location.replace(location.pathname + '?u=' + v.replace('.', '') + location.hash); }
 (function afterUpd() { const d = lsG('updDone'); if (d && d === VER) { lsS('updDone', ''); setTimeout(() => toast('② 설치 100% ✔ 새 판 Ver' + VER + '으로 바뀌었습니다'), 600); }
   if (/[?&]u=/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } })();
+/* Ver0.50 (지시 50): 맨 위 [⟳ 업데이트] = 지금 바로 새 판 확인 → ① 받기 N% → ② 설치 N%, 없으면 "최신판입니다".
+   앱판은 앱 껍데기도 함께 확인한다 (0.50 이상 껍데기는 바로 받아 설치, 예전 껍데기는 다음에 켤 때 저절로) */
+$('#bUpd').onclick = async () => { const b = $('#bUpd'); if (b.disabled) return; b.disabled = true; b.textContent = '⟳ 확인 중…'; job('새 판 확인', '새 판이 있는지 보는 중', 5);
+  try { const r = await fetch((LIVE ? location.origin + location.pathname.replace(/[^\/]*$/, '') : OFFICIAL) + 'version.json?ts=' + Date.now(), { cache: 'no-store' }), j = r.ok ? await r.json() : null;
+    if (!j || !j.ver) throw new Error('version');
+    const webNew = verNum(j.ver) > verNum(VER), shellV = APP && APP.ver ? String(APP.ver()) : '', shellNew = !!shellV && verNum(j.ver) > verNum(shellV);
+    if (shellNew) { if (APP.updateNow) { APP.updateNow(); toast('앱판 새 판 Ver' + j.ver + '을 지금 받습니다. 위에 ① 받기 N% → ② 설치 N%가 보입니다.', 8000); }
+      else toast('앱판 껍데기는 예전 판(Ver' + shellV + ')이라 다음에 앱을 켤 때 저절로 새 판으로 바뀝니다. 화면은 지금 새 판으로 바꿉니다.', 9000); }
+    if (webNew) { if (ctl) { pendingUpd = j.ver; toast('새 판 Ver' + j.ver + '이 있습니다. 지금 만드는 영상이 날아가지 않게, 다 만들면 바로 설치합니다.', 9000); }
+      else { idle(); doUpdate(j.ver); return; } }
+    if (!webNew && !shellNew) { job('새 판 확인', '최신판입니다', 100); toast('✔ 지금 쓰는 Ver' + VER + '이 최신판입니다.', 6000); setTimeout(() => { if (JOB.name === '새 판 확인') idle(); }, 3000); }
+    else if (!webNew && JOB.name === '새 판 확인') idle();
+  } catch (e) { if (JOB.name === '새 판 확인') idle(); toast('새 판을 확인하지 못했습니다. 인터넷이 연결되어 있는지 확인해 주세요.', 7000); }
+  finally { b.disabled = false; b.textContent = '⟳ 업데이트'; } };
 checkUpd(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpd(); }); setInterval(() => checkUpd(), 10 * 60000);
 /* 앱판이 자기 새 판을 받을 때 진행을 알려 준다 */
 /* Ver0.42 (지시 42): 앱판 새 판 설치가 '출처를 알 수 없는 앱 설치' 허락이 꺼져서 막히면, 한글로 알려 주고 그 허락 화면을 바로 연다.
