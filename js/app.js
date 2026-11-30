@@ -1,6 +1,6 @@
 /* 사진·동영상 자동 편집 - 화면 동작 */
 'use strict';
-const VER = APP_VER, ICON_V = '06', OFFICIAL = 'https://ds4eqm-lgtm.github.io/photo-video-edit/', APPNAME = '사진·동영상 자동 편집';
+const VER = APP_VER, ICON_V = '07', OFFICIAL = 'https://ds4eqm-lgtm.github.io/photo-video-edit/', APPNAME = '사진·동영상 자동 편집';
 const APK_URL = OFFICIAL.replace('ds4eqm-lgtm.github.io/photo-video-edit/', 'github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit.apk');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const UA = navigator.userAgent, AND = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
