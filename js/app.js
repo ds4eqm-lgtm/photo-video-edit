@@ -56,7 +56,7 @@ function idle() { JOB.name = ''; JOB.stage = ''; JOB.pct = 0; JOB.next = ''; dra
 
 /* ---------- 상태 ---------- */
 const DEF = {
-  video: { tone: 0, q: 'np', ar: '9:16', fit: 'blur', vs: 0, lo: 2, mu: 18, cap: 8, mvol: '0.7', len: 'auto', osnd: '0.35', thumbAt: 'auto', slowMode: 'ai', slowLen: '1', slowRate: '0.33', seed: 1, use: 'custom', beat: '1', hl: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all' },
+  video: { tone: 0, q: 'np', ar: '9:16', fit: 'blur', vs: 0, lo: 2, mu: 18, cap: 8, mvol: '0.7', len: 'auto', osnd: '0.35', thumbAt: 'auto', slowMode: 'ai', slowLen: '1', slowRate: '0.33', seed: 1, use: 'custom', beat: '1', hl: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all', still: '1' },
   photo: { tone: 0, q: 'np', ar: 'orig', fit: 'blur', vs: 2, lo: 9, mu: 0, cap: 4, mvol: '0.7', per: '3', kb: 'ai', pout: 'both', wm: '1', seed: 1, use: 'custom', beat: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all' },
 };
 let S = ld('set', null) || {}; for (const k of ['video', 'photo']) S[k] = Object.assign({}, DEF[k], S[k] || {});
@@ -86,7 +86,7 @@ fillSel('fit', FIT, x => x.id, x => x.n);
 fillSel('slowMode', SLOW_MODE, x => x[0], x => x[1]);
 fillSel('slowLen', SLOW_LEN, x => x[0], x => x[1]);
 fillSel('slowRate', SLOW_RATE, x => x[0], x => x[1]);
-const TAB_FIELDS = ['use', 'beat', 'hl', 'kind', 'pro', 'tone', 'q', 'ar', 'fit', 'vs', 'lo', 'mu', 'cap', 'mvol', 'len', 'osnd', 'thumbAt', 'slowMode', 'slowLen', 'slowRate', 'per', 'kb', 'pout', 'wm'];
+const TAB_FIELDS = ['use', 'beat', 'hl', 'kind', 'pro', 'tone', 'q', 'ar', 'fit', 'vs', 'lo', 'mu', 'cap', 'mvol', 'len', 'still', 'osnd', 'thumbAt', 'slowMode', 'slowLen', 'slowRate', 'per', 'kb', 'pout', 'wm'];
 function useWhy() { const u = USES.find(x => x.id === S[TAB].use); $('#useWhy').textContent = u && u.why ? '맞춘 내용: ' + u.why + ' 아래에서 바꾸면 "직접 고르기"가 됩니다.' : '화질·모양·길이를 아래에서 직접 고릅니다.'; }
 function slowChips() { const m = S.video.slowMode; document.querySelectorAll('#slowQ button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); $('.slowbox').classList.toggle('off', m === 'off'); }
 function showTab() {
@@ -96,7 +96,7 @@ function showTab() {
   $('#shop').value = SHARED.shop; $('#kw').value = SHARED.kw; $('#place').value = SHARED.place; $('#myName').value = SHARED.name;
   $('#pickT').textContent = TAB === 'video' ? '＋ 동영상 고르기 (여러 개)' : '＋ 사진 고르기 (여러 장)';
   $('#fileIn').accept = TAB === 'video' ? 'video/*' : 'image/*';
-  drawItems(); showResult(); preview();
+  $('#len2').value = String(S.video.len); drawItems(); showResult(); preview();
   try { history.replaceState(null, '', location.pathname + location.search + '#' + TAB); } catch (e) { }
 }
 for (const f of TAB_FIELDS) { const e = $('#' + f); if (!e) continue; e.addEventListener('change', () => { S[TAB][f] = e.value;
@@ -105,6 +105,11 @@ for (const f of TAB_FIELDS) { const e = $('#' + f); if (!e) continue; e.addEvent
   useWhy(); slowChips(); try { kindInfo(); } catch (x) { }
   if (f === 'vs') { const v = VSTYLES[+e.value][1]; S[TAB].mu = v.mu; S[TAB].lo = v.lo; S[TAB].cap = v.ca; $("#mu").value = v.mu; $("#lo").value = v.lo; $("#cap").value = v.ca; toast('어울리는 음악·화질 스타일·문구 스타일도 함께 골랐습니다. 따로 바꿔도 됩니다.'); }
   saveSet(); preview(); }); }
+/* Ver0.47 (지시 47): 만들기 단추 바로 위 "⏱ 올릴 영상 길이" = ④ 완성 길이와 같은 값 */
+$('#len2').innerHTML = $('#len').innerHTML;
+$('#len2').addEventListener('change', e => { $('#len').value = e.target.value; $('#len').dispatchEvent(new Event('change')); });
+$('#len').addEventListener('change', e => { $('#len2').value = e.target.value; });
+$('#still').addEventListener('change', () => stillNote());
 $('#shop').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#kw').focus(); } });
 for (const f of ['shop', 'kw', 'place']) $('#' + f).addEventListener('input', e => { SHARED[f] = e.target.value; saveSet(); if (f !== 'place') { preview(); try { capAtSync(); } catch (x) { } } });
 $('#myName').addEventListener('change', e => { SHARED.name = e.target.value.trim(); saveSet(); beat(); });
@@ -160,10 +165,27 @@ async function scanVideo(it, onp) {
     const mx = k => Math.max(1e-6, ...sc.map(x => x[k]));
     const mM = mx('mo'), mS = mx('sh'); sc.forEach(x => { const dark = x.br < 40 ? (40 - x.br) / 40 : 0, blown = x.br > 235 ? (x.br - 235) / 20 : 0;
       const mo = x.mo / mM, shake = mo > .85 ? (mo - .85) * 2 : 0; x.s = mo * .5 + (x.sh / mS) * .5 - dark * .6 - blown * .3 - shake * .4; });
-    it.sc = sc;
+    it.sc = sc; it.still = stillRanges(sc, d);
   } catch (e) { it.sc = null; } // 읽을 수 없으면 고르게 나눠 쓴다
   await seek(Math.min(1, d / 3));
 }
+/* Ver0.47 (지시 47): 움직임이 없는 기다리는 장면 찾기. 이웃한 살핀 곳끼리 그림이 거의 같으면(움직임 점수가 아주 낮으면) 그 사이는 "멈춘 장면".
+   3초 넘게 이어진 곳만 멈춘 장면으로 보고, 앞뒤 0.5초는 남겨 둔다 (움직이기 시작하는 순간은 살림) */
+function stillRanges(sc, d) { if (!sc || sc.length < 4) return [];
+  const mos = sc.slice(1).map(x => x.mo).sort((a, b) => a - b), p75 = mos[Math.floor(mos.length * .75)] || 0, thr = Math.max(.8, p75 * .12), dt = d / sc.length, out = [];
+  let i = 1; while (i < sc.length) { if (sc[i].mo >= thr) { i++; continue; } let j = i; while (j + 1 < sc.length && sc[j + 1].mo < thr) j++;
+    let a = sc[i - 1].t, b = sc[j].t; if (i - 1 === 0) a = 0; if (j === sc.length - 1) b = d;
+    if (b - a >= Math.max(3, 2 * dt)) { a = a === 0 ? 0 : a + .5; b = b === d ? d : b - .5; if (b - a > 1) out.push([a, b]); } i = j + 1; }
+  return out; }
+function stillOn(it) { return S.video.still !== '0' && it && it.still && it.still.length; }
+function liveParts(it, a, b) { if (!stillOn(it)) return [[a, b]]; let parts = [[a, b]];
+  for (const [s, e] of it.still) { const nx = []; for (const [x, y] of parts) { if (e <= x || s >= y) { nx.push([x, y]); continue; } if (s > x) nx.push([x, s]); if (e < y) nx.push([e, y]); } parts = nx; }
+  parts = parts.filter(([x, y]) => y - x > .3); return parts.length ? parts : [[a, b]]; }
+function liveLen(it, a, b) { return liveParts(it, a, b).reduce((s, [x, y]) => s + y - x, 0); }
+function stillNote() { const e = $('#stillNote'); if (!e) return; const vs = ITEMS.video.filter(it => it.still && it.still.length), tot = vs.reduce((s, it) => s + it.still.reduce((a, [x, y]) => a + y - x, 0), 0);
+  if (TAB !== 'video' || !vs.length || tot < 3) { e.style.display = 'none'; return; } e.style.display = 'block';
+  const f = s => s >= 60 ? Math.floor(s / 60) + '분 ' + Math.round(s % 60) + '초' : Math.round(s) + '초';
+  e.innerHTML = S.video.still !== '0' ? '⏸ 움직임 없는 기다리는 장면 <b>' + f(tot) + '</b>(' + vs.reduce((s, it) => s + it.still.length, 0) + '곳)을 찾았습니다. 이 부분은 빼고 움직이는 곳에서만 장면을 고릅니다.' : '⏸ 움직임 없는 장면 ' + f(tot) + '을 찾았지만 "그대로 두기"라서 빼지 않습니다.'; }
 /* ===== AI가 영상·사진 전체를 보고 고르기 (Ver0.36, 지시 36) — 모두 모바일 폰 안에서, 원본은 읽기만 =====
    영상: 좋은 장면 찾기(scanVideo)에서 매긴 움직임·또렷함·밝기 점수로, 슬로우 길이만 한 구간마다 점수를 내서
    "움직임이 크고(자르기·붓기·김·불꽃 같은 순간) 흔들리지 않고 또렷한" 구간을 고른다. 영상끼리 비교해 점수가 높은 영상에만 슬로우를 건다.
@@ -224,7 +246,7 @@ function bigView(i) { const list = ITEMS[TAB]; if (!list.length) return; let k =
   show(); }
 function fmtT(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function drawItems() {
-  const list = ITEMS[TAB], box = $('#items'), AIP = (TAB === 'video' ? S.video.slowMode === 'ai' : S.photo.kb === 'ai') && list.length ? aiPlan(TAB) : null; setTimeout(() => { aiNote(); try { capAtSync(); } catch (x) { } }, 0);
+  const list = ITEMS[TAB], box = $('#items'), AIP = (TAB === 'video' ? S.video.slowMode === 'ai' : S.photo.kb === 'ai') && list.length ? aiPlan(TAB) : null; setTimeout(() => { aiNote(); try { capAtSync(); stillNote(); } catch (x) { } }, 0);
   box.innerHTML = list.map((it, i) => '<div class="it" data-id="' + it.id + '"><img src="' + it.thumb + '" alt="" data-a="v" title="눌러서 크게 보기"><span class="no">' + (i + 1) + '</span>' + (it.kind === 'video' ? '<span class="du">' + fmtT(it.dur) + '</span>' : '') +
     '<div class="b"><button data-a="l" title="앞으로">◀</button><button data-a="r" title="뒤로">▶</button><button data-a="x" title="목록에서 빼기">✕</button></div>' +
     '<input type="text" data-a="c" placeholder="이 장면 문구 (비우면 키워드)" value="' + esc(it.cap) + '">' +
@@ -279,15 +301,18 @@ function planVideo(items, T, W, H) {
   const VS = VSTYLES[+T.vs][1], maxCut = Math.max(1.5, Math.min(8, 3.6 * VS.pace)), rate = +T.slowRate, sLen = +T.slowLen, mode = T.slowMode, n = items.length;
   const AI = mode === 'ai' ? aiPlanFor(items, T) : null;
   const isSlow = i => mode === 'each' || mode === 'all' || (mode === 'first' && i === 0) || (mode === 'last' && i === n - 1) || (mode === 'pick' && items[i].slow) || (AI && !!AI[i]);
-  const durs = items.map(it => Math.max(.3, it.dur || 0));
-  const caps = durs.map((d, i) => mode === 'all' ? d / rate : isSlow(i) ? d + Math.min(sLen, d * .7) * (1 / rate - 1) : d);
+  const durs = items.map(it => Math.max(.3, it.dur || 0)), lives = items.map((it, i) => Math.max(.3, liveLen(it, 0, durs[i]))); // Ver0.47: 움직임 없는 장면은 빼고 잰 길이
+  const caps = lives.map((d, i) => mode === 'all' ? d / rate : isSlow(i) ? d + Math.min(sLen, durs[i] * .7) * (1 / rate - 1) : d);
   const sumCap = caps.reduce((a, b) => a + b, 0), extra = (VS.ti === 'cinema' ? 7.7 : 0) + openLen(T); // 영화관 오프닝·엔딩도 완성 길이 안에 넣는다
   const target = T.len === 'full' ? sumCap : Math.min(sumCap, Math.max(5, (T.len === 'auto' ? 60 : +T.len) - extra));
   // 물 채우듯 나누기: 짧은 영상은 전부, 남는 시간은 긴 영상에 고르게
   const alloc = caps.map(() => 0); let left = target, open = caps.map((c, i) => i);
   while (open.length && left > 1e-6) { const share = left / open.length; const nx = []; for (const i of open) { const room = caps[i] - alloc[i]; if (room <= share) { alloc[i] += room; left -= room; } else nx.push(i); }
     if (nx.length === open.length) { for (const i of nx) { alloc[i] += share; } left = 0; } open = nx; }
-  const cutsFrom = (a, b, amount, r, clip, out) => { const len = b - a; if (amount <= .05 || len <= .05) return; const src = amount * r;
+  const cutsFrom = (a, b, amount, r, clip, out) => { const ps = liveParts(items[clip], a, b); if (ps.length === 1 && ps[0][0] === a && ps[0][1] === b) return cutsRaw(a, b, amount, r, clip, out);
+    const tot = ps.reduce((s, [x, y]) => s + y - x, 0); let left = amount; // 움직이는 부분마다 길이에 맞게 나눠서 고른다
+    ps.forEach(([x, y], j) => { const share = j === ps.length - 1 ? left : Math.min(left, amount * (y - x) / tot); left -= share; cutsRaw(x, y, share, r, clip, out); }); };
+  const cutsRaw = (a, b, amount, r, clip, out) => { const len = b - a; if (amount <= .05 || len <= .05) return; const src = amount * r;
     if (src >= len - .05) { out.push({ start: a, src: len, rate: r, clip }); return; }
     const k = Math.max(1, Math.ceil(amount / maxCut)), each = src / k, gap = (len - src) / (k + 1), it = items[clip];
     if (T.hl === '1' && it.sc && len - src > .5) { // 좋은 장면 먼저: 점수가 높은 곳부터 겹치지 않게 k곳
