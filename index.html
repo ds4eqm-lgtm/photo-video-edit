@@ -143,7 +143,7 @@ textarea{resize:vertical}
 </head>
 <body>
 <header class="top">
-  <span id="ver">Ver0.48</span>
+  <span id="ver">Ver0.49</span>
   <b id="ttl" data-lbl="title">사진·동영상 자동 편집</b>
   <button id="bClose" data-tip="프로그램을 닫습니다. 만들던 것이 있으면 먼저 알려 드립니다." style="margin-right:6px">✕ 앱 닫기</button><button id="bInst" data-tip="바탕화면(모바일 폰은 홈 화면)에 필름 모양 아이콘을 만듭니다. 누르면 설치할지 묻고, 이어서 시작 화면 고정·컴퓨터 켤 때 같이 시작 등을 고를 수 있습니다.">바탕화면에 바로가기</button>
   <div id="online"></div>
@@ -225,7 +225,7 @@ textarea{resize:vertical}
       <label class="f"><span data-lbl="fAr">화면 모양</span><select id="ar"></select></label>
       <label class="f"><span data-lbl="fFit">맞추는 방법</span><select id="fit"></select></label>
       <label class="f v-only"><span data-lbl="fLen">완성 길이</span><select id="len"><option value="auto">자동 (최대 1분)</option><option value="15">15초</option><option value="30">30초</option><option value="45">45초</option><option value="60">1분 (쇼츠·릴스 최대)</option><option value="90">1분 30초</option><option value="180">3분</option><option value="300">5분</option><option value="600">10분</option><option value="full">원본 전체 길이</option></select></label>
-      <label class="f v-only"><span data-lbl="fSt">움직임 없는 장면 (기다리는 장면)</span><select id="still" data-tip="카메라 앞에 아무 움직임이 없는 기다리는 장면(물건이 오기 전, 사람이 없을 때 등)을 완성 영상에 넣을지 정합니다. 빼기를 고르면 움직임이 있는 곳에서만 장면을 고릅니다. 원본은 그대로입니다."><option value="1">빼기 (움직이는 곳만 쓰기)</option><option value="0">그대로 두기</option></select></label>
+      <label class="f v-only"><span data-lbl="fSt">움직임 없는 장면 (기다리는 장면)</span><select id="still" data-tip="카메라 앞에 아무 움직임이 없는 기다리는 장면(물건이 오기 전, 사람이 없을 때, 비상 깜빡이만 켜고 서 있는 트럭 등)을 완성 영상에 넣을지 정합니다. 빼기를 고르면 깜빡이·불빛 변화는 움직임으로 치지 않고, 서 있는 장면은 완성 길이에 맞춰 아주 짧게(30초면 1.5초, 최대 10초)만 넣습니다. 원본은 그대로입니다."><option value="1">빼기 (움직이는 곳만 쓰기)</option><option value="0">그대로 두기</option></select></label>
       <label class="f v-only"><span data-lbl="fOs">원래 동영상 소리</span><select id="osnd"><option value="0">끄기 (음악만)</option><option value="0.35">작게</option><option value="0.8">보통</option><option value="1.2">크게</option></select></label>
       <label class="f v-only"><span data-lbl="fTh">썸네일 장면</span><select id="thumbAt"><option value="auto">자동 (밝고 또렷한 장면)</option><option value="first">첫 장면</option><option value="mid">가운데 장면</option><option value="last">마지막 장면</option></select></label>
       <label class="f p-only hide"><span data-lbl="fPer">사진 한 장 보여 주는 시간</span><select id="per"><option value="2">2초</option><option value="3">3초</option><option value="4">4초</option><option value="5">5초</option><option value="6">6초</option></select></label>
@@ -295,13 +295,13 @@ textarea{resize:vertical}
 <div id="sheet"><div id="sbox"></div></div>
 <div id="menu"></div>
 <div id="upd"><div class="bx"><div id="updT" style="font-size:18px;font-weight:800">새 판으로 바꾸는 중</div><div class="bar" style="margin-top:12px"><i id="updB"></i></div><div id="updS" class="note" style="color:#d6cfc7"></div></div></div>
-<script src="samples/samples.js?v=48"></script>
-<script src="js/data.js?v=48"></script>
-<script src="js/sense.js?v=48"></script>
-<script src="js/music.js?v=48"></script>
-<script src="js/opening.js?v=48"></script>
-<script src="js/render.js?v=48"></script>
-<script src="js/app.js?v=48"></script>
-<script src="js/ex.js?v=48"></script>
+<script src="samples/samples.js?v=49"></script>
+<script src="js/data.js?v=49"></script>
+<script src="js/sense.js?v=49"></script>
+<script src="js/music.js?v=49"></script>
+<script src="js/opening.js?v=49"></script>
+<script src="js/render.js?v=49"></script>
+<script src="js/app.js?v=49"></script>
+<script src="js/ex.js?v=49"></script>
 </body>
 </html>

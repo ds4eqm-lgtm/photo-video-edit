@@ -108,7 +108,7 @@ for (const f of TAB_FIELDS) { const e = $('#' + f); if (!e) continue; e.addEvent
 /* Ver0.47 (지시 47): 만들기 단추 바로 위 "⏱ 올릴 영상 길이" = ④ 완성 길이와 같은 값 */
 $('#len2').innerHTML = $('#len').innerHTML;
 $('#len2').addEventListener('change', e => { $('#len').value = e.target.value; $('#len').dispatchEvent(new Event('change')); });
-$('#len').addEventListener('change', e => { $('#len2').value = e.target.value; });
+$('#len').addEventListener('change', e => { $('#len2').value = e.target.value; stillNote(); });
 $('#still').addEventListener('change', () => stillNote());
 $('#shop').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#kw').focus(); } });
 for (const f of ['shop', 'kw', 'place']) $('#' + f).addEventListener('input', e => { SHARED[f] = e.target.value; saveSet(); if (f !== 'place') { preview(); try { capAtSync(); } catch (x) { } } });
@@ -152,19 +152,23 @@ function loadVideo(it) { return new Promise((res, rej) => { const v = document.c
 /* 좋은 장면 찾기 (Ver0.9): 영상을 작게 여러 번 들여다보고 움직임·또렷함·밝기로 점수를 매긴다.
    원본은 읽기만 한다. 자동 편집 앱들이 '하이라이트 자동 고르기'로 하는 일과 같은 방식 */
 async function scanVideo(it, onp) {
-  const v = it.el, d = it.dur; if (!v || !(d > 1.5)) return; const cap = !(AND || IOS) ? 720 : d > 120 ? 120 : 40, n = Math.max(8, Math.min(cap, Math.round(d * 2))), w = 64, h = 36, t0s = performance.now(); // Ver0.46: 긴 영상은 촘촘히
-  const c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); let prev = null; const sc = [];
+  const v = it.el, d = it.dur; if (!v || !(d > 1.5)) return; const cap = !(AND || IOS) ? 720 : d > 120 ? 120 : 40, n = Math.max(8, Math.min(cap, Math.round(d * 2))), w = 128, h = 72, t0s = performance.now(); // Ver0.46: 긴 영상은 촘촘히
+  const c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); let prev = null; const sc = [], hist = []; // Ver0.49: hist = 앞의 5곳 (깜빡이 무시용)
   const seek = t => new Promise(r => { const to = setTimeout(r, 1500); v.onseeked = () => { clearTimeout(to); v.onseeked = null; r(); }; try { v.currentTime = t; } catch (e) { clearTimeout(to); r(); } });
   try {
     for (let k = 0; k < n; k++) { const t = (k + .5) * d / n; await seek(t); g.drawImage(v, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;
       const L = new Float32Array(w * h); let br = 0; for (let i = 0; i < w * h; i++) { L[i] = px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11; br += L[i]; } br /= w * h;
       let sh = 0; for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) sh += Math.abs(L[y * w + x] - L[y * w + x - 1]); sh /= w * h;
       let mo = 0; if (prev) { for (let i = 0; i < w * h; i++) mo += Math.abs(L[i] - prev[i]); mo /= w * h; } prev = L;
-      sc.push({ t, mo, sh, br }); if (onp) { const el = (performance.now() - t0s) / 1000, rem = el / (k + 1) * (n - k - 1); onp((k + 1) / n, n > 60 && k > 3 ? ' · 남은 시간 약 ' + (rem >= 90 ? Math.round(rem / 60) + '분' : Math.max(1, Math.round(rem)) + '초') + ' (' + (k + 1) + '/' + n + '곳)' : ''); } }
-    if (sc.length > 1) sc[0].mo = sc[1].mo;
+      let mr = 0; const B = new Float32Array(144); if (hist.length) { for (let i = 0; i < w * h; i++) { let m = 1e9; for (const P of hist) { const dd = Math.abs(L[i] - P[i]); if (dd < m) m = dd; } mr += m; B[(((i / w) | 0) / 8 | 0) * 16 + ((i % w) / 8 | 0)] += m / 64; } mr /= w * h; }
+      hist.unshift(L); if (hist.length > 5) hist.pop();
+      sc.push({ t, mo, sh, br, mr, B }); if (onp) { const el = (performance.now() - t0s) / 1000, rem = el / (k + 1) * (n - k - 1); onp((k + 1) / n, n > 60 && k > 3 ? ' · 남은 시간 약 ' + (rem >= 90 ? Math.round(rem / 60) + '분' : Math.max(1, Math.round(rem)) + '초') + ' (' + (k + 1) + '/' + n + '곳)' : ''); } }
+    if (sc.length > 1) { sc[0].mo = sc[1].mo; sc[0].mr = sc[1].mr; sc[0].B = sc[1].B; }
+    { const all = []; sc.forEach(x => x.B.forEach(v => all.push(v))); all.sort((a, b) => a - b); const bt = Math.max(6, 3 * (all[Math.floor(all.length * .25)] || 0)); // 잡티(어두운 아침의 화면 잡음)보다 확실히 큰 변화만
+      sc.forEach(x => { x.mb = 0; for (const v of x.B) if (v > bt) x.mb++; delete x.B; }); }
     const mx = k => Math.max(1e-6, ...sc.map(x => x[k]));
-    const mM = mx('mo'), mS = mx('sh'); sc.forEach(x => { const dark = x.br < 40 ? (40 - x.br) / 40 : 0, blown = x.br > 235 ? (x.br - 235) / 20 : 0;
-      const mo = x.mo / mM, shake = mo > .85 ? (mo - .85) * 2 : 0; x.s = mo * .5 + (x.sh / mS) * .5 - dark * .6 - blown * .3 - shake * .4; });
+    const mM = mx('mr'), mS = mx('sh'); sc.forEach(x => { const dark = x.br < 40 ? (40 - x.br) / 40 : 0, blown = x.br > 235 ? (x.br - 235) / 20 : 0;
+      const mo = x.mr / mM, shake = mo > .85 ? (mo - .85) * 2 : 0; x.s = mo * .5 + (x.sh / mS) * .5 - dark * .6 - blown * .3 - shake * .4; });
     it.sc = sc; it.still = stillRanges(sc, d);
   } catch (e) { it.sc = null; } // 읽을 수 없으면 고르게 나눠 쓴다
   await seek(Math.min(1, d / 3));
@@ -173,9 +177,12 @@ async function scanVideo(it, onp) {
    3초 넘게 이어진 곳만 멈춘 장면으로 보고, 앞뒤 0.5초는 남겨 둔다 (움직이기 시작하는 순간은 살림) */
 function stillRanges(sc, d) { if (!sc || sc.length < 4) return [];
   const mos = sc.slice(1).map(x => x.mo).sort((a, b) => a - b), p75 = mos[Math.floor(mos.length * .75)] || 0, thr = Math.max(.8, p75 * .12), dt = d / sc.length, out = [];
-  let i = 1; while (i < sc.length) { if (sc[i].mo >= thr) { i++; continue; } let j = i; while (j + 1 < sc.length && sc[j + 1].mo < thr) j++;
+  const st0 = k => sc[k].mb != null ? sc[k].mb <= 1 : sc[k].mo < thr; // Ver0.49: 비상 깜빡이·불빛만 바뀌면 멈춘 것 (화면 144칸 중 1칸 이하만 바뀜)
+  const st = k => st0(k) || (k > 0 && k + 1 < sc.length && st0(k - 1) && st0(k + 1)); // 멈춘 곳 사이에 한 번 튄 것(화면 잡티)은 무시
+  let i = 1; while (i < sc.length) { if (!st(i)) { i++; continue; } let j = i; while (j + 1 < sc.length && st(j + 1)) j++;
     let a = sc[i - 1].t, b = sc[j].t; if (i - 1 === 0) a = 0; if (j === sc.length - 1) b = d;
     if (b - a >= Math.max(3, 2 * dt)) { a = a === 0 ? 0 : a + .5; b = b === d ? d : b - .5; if (b - a > 1) out.push([a, b]); } i = j + 1; }
+  if (out.reduce((s, [a, b]) => s + b - a, 0) > d * .9) return []; // 영상 전체가 잔잔하면 (가만히 찍은 상품 등) 빼지 않는다
   return out; }
 function stillOn(it) { return S.video.still !== '0' && it && it.still && it.still.length; }
 function liveParts(it, a, b) { if (!stillOn(it)) return [[a, b]]; let parts = [[a, b]];
@@ -185,7 +192,8 @@ function liveLen(it, a, b) { return liveParts(it, a, b).reduce((s, [x, y]) => s 
 function stillNote() { const e = $('#stillNote'); if (!e) return; const vs = ITEMS.video.filter(it => it.still && it.still.length), tot = vs.reduce((s, it) => s + it.still.reduce((a, [x, y]) => a + y - x, 0), 0);
   if (TAB !== 'video' || !vs.length || tot < 3) { e.style.display = 'none'; return; } e.style.display = 'block';
   const f = s => s >= 60 ? Math.floor(s / 60) + '분 ' + Math.round(s % 60) + '초' : Math.round(s) + '초';
-  e.innerHTML = S.video.still !== '0' ? '⏸ 움직임 없는 기다리는 장면 <b>' + f(tot) + '</b>(' + vs.reduce((s, it) => s + it.still.length, 0) + '곳)을 찾았습니다. 이 부분은 빼고 움직이는 곳에서만 장면을 고릅니다.' : '⏸ 움직임 없는 장면 ' + f(tot) + '을 찾았지만 "그대로 두기"라서 빼지 않습니다.'; }
+  const want = S.video.len === 'full' ? 600 : S.video.len === 'auto' ? 60 : +S.video.len, keep = Math.min(10, Math.max(1, Math.round(want * .05 * 2) / 2));
+  e.innerHTML = S.video.still !== '0' ? '⏸ 움직임 없는 장면 <b>' + f(tot) + '</b>(' + vs.reduce((s, it) => s + it.still.length, 0) + '곳)을 찾았습니다. 비상 깜빡이·불빛만 바뀌고 차와 사람이 서 있는 곳도 멈춘 장면으로 봅니다. 완성 영상에는 도착한 모습만 <b>' + keep + '초</b> 짧게 넣고, 나머지는 움직이는 곳에서 고릅니다.' : '⏸ 움직임 없는 장면 ' + f(tot) + '을 찾았지만 "그대로 두기"라서 빼지 않습니다.'; }
 /* ===== AI가 영상·사진 전체를 보고 고르기 (Ver0.36, 지시 36) — 모두 모바일 폰 안에서, 원본은 읽기만 =====
    영상: 좋은 장면 찾기(scanVideo)에서 매긴 움직임·또렷함·밝기 점수로, 슬로우 길이만 한 구간마다 점수를 내서
    "움직임이 크고(자르기·붓기·김·불꽃 같은 순간) 흔들리지 않고 또렷한" 구간을 고른다. 영상끼리 비교해 점수가 높은 영상에만 슬로우를 건다.
@@ -303,6 +311,9 @@ function planVideo(items, T, W, H) {
   const isSlow = i => mode === 'each' || mode === 'all' || (mode === 'first' && i === 0) || (mode === 'last' && i === n - 1) || (mode === 'pick' && items[i].slow) || (AI && !!AI[i]);
   const durs = items.map(it => Math.max(.3, it.dur || 0)), lives = items.map((it, i) => Math.max(.3, liveLen(it, 0, durs[i]))); // Ver0.47: 움직임 없는 장면은 빼고 잰 길이
   const caps = lives.map((d, i) => mode === 'all' ? d / rate : isSlow(i) ? d + Math.min(sLen, durs[i] * .7) * (1 / rate - 1) : d);
+  // Ver0.49 (지시 49): 서 있는 차량 같은 멈춘 장면은 빼되, 도착한 모습이 보이게 가장 긴 멈춘 곳에서 아주 짧게 한 번만 넣는다
+  let SC = null; if (mode !== 'all') items.forEach((it, i) => { if (!stillOn(it)) return; for (const r of it.still) if (!SC || r[1] - r[0] > SC.r[1] - SC.r[0]) SC = { i, r }; });
+  if (SC) { const want = T.len === 'full' ? 600 : T.len === 'auto' ? 60 : +T.len; SC.len = Math.min(10, SC.r[1] - SC.r[0], Math.max(1, Math.round(want * .05 * 2) / 2)); caps[SC.i] += SC.len; }
   const sumCap = caps.reduce((a, b) => a + b, 0), extra = (VS.ti === 'cinema' ? 7.7 : 0) + openLen(T); // 영화관 오프닝·엔딩도 완성 길이 안에 넣는다
   const target = T.len === 'full' ? sumCap : Math.min(sumCap, Math.max(5, (T.len === 'auto' ? 60 : +T.len) - extra));
   // 물 채우듯 나누기: 짧은 영상은 전부, 남는 시간은 긴 영상에 고르게
@@ -323,7 +334,8 @@ function planVideo(items, T, W, H) {
       if (pick.length === k) { pick.sort((x, y) => x - y).forEach(t => out.push({ start: t, src: each, rate: r, clip })); return; } }
     for (let j = 0; j < k; j++) out.push({ start: a + gap * (j + 1) + each * j, src: each, rate: r, clip }); };
   const segs = [];
-  items.forEach((it, i) => { const d = durs[i], a = alloc[i]; if (a <= .05) return; const out = [];
+  items.forEach((it, i) => { const d = durs[i]; let a = alloc[i]; if (a <= .05) return; const out = [];
+    if (SC && SC.i === i && a > SC.len + .5) { a -= SC.len; const m = (SC.r[0] + SC.r[1]) / 2; out.push({ start: Math.max(SC.r[0], m - SC.len / 2), src: SC.len, rate: 1, clip: i, still: true }); }
     if (mode === 'all') cutsFrom(0, d, a, rate, i, out);
     else if (isSlow(i)) { let Ls = Math.min(sLen, d * .7), sOut = Ls / rate; if (a <= sOut) { Ls = a * rate; sOut = a; }
       const pos = mode === 'pick' ? it.slowAt / 100 : AI && AI[i] ? AI[i].t / d : mode === 'last' ? 1 : .5; const ss = Math.max(0, Math.min(d - Ls, pos * d - Ls / 2));
