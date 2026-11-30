@@ -115,6 +115,13 @@ document.querySelectorAll('#slowQ button').forEach(b => b.addEventListener('clic
   toast(b.dataset.m === 'off' ? '슬로우 모션을 껐습니다.' : '영화 같은 슬로우 모션: ' + SLOW_MODE.find(x => x[0] === b.dataset.m)[1] + ' (' + SLOW_RATE.find(x => x[0] === S.video.slowRate)[1] + '). 만든 영상에서 그 부분이 천천히 흐르고 원래 소리는 꺼집니다.'); }));
 /* ---------- 갤러리에서 고르기 ---------- */
 $('#fileIn').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; await addFiles(files, TAB); });
+/* Ver0.46 (지시 46): 4K·긴 영상 (예: 4K 40분). 원본은 통째로 읽지 않고 필요한 곳만 읽는다 (메모리에 올리지 않음, 원본 그대로).
+   PC에서는 장면을 최대 720곳 살펴 좋은 곳을 고르고, 완성 길이 3·5·10분, 4K 출력도 고를 수 있다. 모바일 폰에서는 PC를 권한다 */
+function longNote(it) { const d = it.dur || 0, big = Math.max(it.sw || 0, it.sh || 0) >= 2560, mb = it.file && it.file.size ? it.file.size / 1048576 : 0, long = d >= 600;
+  if (!long && !big) return; const pc = !(AND || IOS), mm = Math.round(d / 60);
+  const what = (big ? '4K ' : '') + (long ? mm + '분 ' : '') + '영상' + (mb ? ' (' + (mb >= 1024 ? (mb / 1024).toFixed(1) + 'GB' : Math.round(mb) + 'MB') + ')' : '');
+  if (pc) toast(what + '입니다. PC에서는 원본을 통째로 올리지 않고 필요한 곳만 읽어서, 장면 ' + Math.min(720, Math.round(d * 2)) + '곳을 살펴 좋은 곳을 고릅니다. 완성 길이는 ④에서 3·5·10분까지, 화질은 4K까지 고를 수 있습니다. 만드는 데는 완성 길이만큼 시간이 걸립니다.', 14000);
+  else toast(what + '입니다. 모바일 폰에서도 되지만 느리고 전지를 많이 씁니다. 긴 4K 영상은 PC판(바탕화면 바로가기)에서 하시면 훨씬 편합니다. 원본은 그대로입니다.', 14000); }
 async function addFiles(files, tab) {
   const list = ITEMS[tab], name0 = '고른 ' + (tab === 'video' ? '동영상' : '사진') + ' 불러오기';
   const wasBusy = !!ctl; if (!wasBusy) job(name0, '0 / ' + files.length, 0);
@@ -122,7 +129,7 @@ async function addFiles(files, tab) {
   for (const f of files) {
     const it = { id: Math.random().toString(36).slice(2), kind: tab === 'video' ? 'video' : 'image', file: f, name: f.name, url: URL.createObjectURL(f), cap: '', slow: false, slowAt: 50 };
     try { if (it.kind === 'video') { await loadVideo(it); list.push(it); if (tab === TAB) drawItems();
-        await scanVideo(it, p => { if (!wasBusy) job(name0, (n + 1) + ' / ' + files.length + ' · 좋은 장면 찾는 중 ' + Math.round(p * 100) + '%', (n + p) / files.length * 100); }); }
+        longNote(it); await scanVideo(it, (p, eta) => { if (!wasBusy) job(name0, (n + 1) + ' / ' + files.length + ' · 좋은 장면 찾는 중 ' + Math.round(p * 100) + '%' + (eta || ''), (n + p) / files.length * 100); }); }
       else { await loadImage(it); photoScore(it); list.push(it); } }
     catch (x) { bad++; URL.revokeObjectURL(it.url); }
     n++; if (!wasBusy) job(name0, n + ' / ' + files.length, n / files.length * 100);
@@ -140,7 +147,7 @@ function loadVideo(it) { return new Promise((res, rej) => { const v = document.c
 /* 좋은 장면 찾기 (Ver0.9): 영상을 작게 여러 번 들여다보고 움직임·또렷함·밝기로 점수를 매긴다.
    원본은 읽기만 한다. 자동 편집 앱들이 '하이라이트 자동 고르기'로 하는 일과 같은 방식 */
 async function scanVideo(it, onp) {
-  const v = it.el, d = it.dur; if (!v || !(d > 1.5)) return; const n = Math.max(8, Math.min(40, Math.round(d * 2))), w = 64, h = 36;
+  const v = it.el, d = it.dur; if (!v || !(d > 1.5)) return; const cap = !(AND || IOS) ? 720 : d > 120 ? 120 : 40, n = Math.max(8, Math.min(cap, Math.round(d * 2))), w = 64, h = 36, t0s = performance.now(); // Ver0.46: 긴 영상은 촘촘히
   const c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); let prev = null; const sc = [];
   const seek = t => new Promise(r => { const to = setTimeout(r, 1500); v.onseeked = () => { clearTimeout(to); v.onseeked = null; r(); }; try { v.currentTime = t; } catch (e) { clearTimeout(to); r(); } });
   try {
@@ -148,7 +155,7 @@ async function scanVideo(it, onp) {
       const L = new Float32Array(w * h); let br = 0; for (let i = 0; i < w * h; i++) { L[i] = px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11; br += L[i]; } br /= w * h;
       let sh = 0; for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) sh += Math.abs(L[y * w + x] - L[y * w + x - 1]); sh /= w * h;
       let mo = 0; if (prev) { for (let i = 0; i < w * h; i++) mo += Math.abs(L[i] - prev[i]); mo /= w * h; } prev = L;
-      sc.push({ t, mo, sh, br }); onp && onp((k + 1) / n); }
+      sc.push({ t, mo, sh, br }); if (onp) { const el = (performance.now() - t0s) / 1000, rem = el / (k + 1) * (n - k - 1); onp((k + 1) / n, n > 60 && k > 3 ? ' · 남은 시간 약 ' + (rem >= 90 ? Math.round(rem / 60) + '분' : Math.max(1, Math.round(rem)) + '초') + ' (' + (k + 1) + '/' + n + '곳)' : ''); } }
     if (sc.length > 1) sc[0].mo = sc[1].mo;
     const mx = k => Math.max(1e-6, ...sc.map(x => x[k]));
     const mM = mx('mo'), mS = mx('sh'); sc.forEach(x => { const dark = x.br < 40 ? (40 - x.br) / 40 : 0, blown = x.br > 235 ? (x.br - 235) / 20 : 0;
@@ -284,7 +291,7 @@ function planVideo(items, T, W, H) {
     if (src >= len - .05) { out.push({ start: a, src: len, rate: r, clip }); return; }
     const k = Math.max(1, Math.ceil(amount / maxCut)), each = src / k, gap = (len - src) / (k + 1), it = items[clip];
     if (T.hl === '1' && it.sc && len - src > .5) { // 좋은 장면 먼저: 점수가 높은 곳부터 겹치지 않게 k곳
-      const pick = [], st = Math.max(.1, each / 4);
+      const pick = [], st = Math.max(.1, each / 4, (b - a) / 1500);
       for (let j = 0; j < k; j++) { let bs = -1e9, bt = -1;
         for (let t = a; t <= b - each + 1e-6; t += st) { if (pick.some(p => t < p + each && p < t + each)) continue; const v = sceneScore(it, t, t + each); if (v > bs) { bs = v; bt = t; } }
         if (bt < 0) break; pick.push(bt); }
