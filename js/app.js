@@ -599,14 +599,15 @@ window.addEventListener('appinstalled', () => { instEv = null; lsS('scMade', '1'
 function scFor(tab) { const n = tab === 'video' ? '동영상 자동 편집' : tab === 'photo' ? '사진 자동 편집' : APPNAME; return { tab, name: n, label: tab ? n : '자동편집', url: tab ? OFFICIAL + '?app=' + tab + '#' + tab : OFFICIAL, key: tab || 'main', file: 'photo-video-edit' + (tab ? '-' + tab : '') }; }
 SC = scFor('');
 function installAsk() {
-  if (APP) { toast('앱판은 이미 모바일 폰 홈 화면에 필름 아이콘이 있습니다'); return; }
+  if (APP) { if (window.PVEApp && PVEApp.shortcut) PVEApp.shortcut(); else toast('앱판 새 판(0.53)으로 바뀌면 여기서 켤 때 같이 시작·홈 화면 아이콘 등을 고를 수 있습니다. 맨 위 [⟳ 업데이트]를 눌러 주세요', 9000); return; }
   const had = lsG('scMade'), phone = AND || IOS;
   const q = had ? '바로가기가 이미 있으면 새 필름 아이콘으로 바꾸시겠습니까?' : '설치하시겠습니까?';
   const pick = ld('scPick', { desk: true, start: true, task: false, auto: false });
+  const off = (t, why) => '<label class="chk" style="opacity:.55"><input type="checkbox" disabled><span>' + t + '<br><small>' + why + '</small></span></label>';
   const row = (k, t) => '<label class="chk"><input type="checkbox" data-k="' + k + '"' + (pick[k] ? ' checked' : '') + '><span>' + t + '</span></label>';
   openS('<h3>' + esc(SC.name) + ' 바로가기</h3><div style="font-size:18px;font-weight:800;margin-bottom:6px">' + q + '</div>' +
-    (phone ? '<div class="note" style="margin-top:0">' + (IOS ? '홈 화면에 필름 아이콘이 생깁니다 (설정 앱에서 [설치] 한 번).' : '홈 화면에 필름 아이콘이 생깁니다.') + '</div>'
-      : row('desk', '🖥️ 바탕화면 바로가기') + row('start', '📋 시작 화면(시작 메뉴)에 고정') + row('task', '📌 작업 표시줄에 고정') + row('auto', '⏻ 컴퓨터 켤 때 같이 시작')) +
+    (phone ? off('⏻ 모바일 폰 켤 때 같이 시작', IOS ? '아이폰·아이패드는 허락하지 않습니다' : '웹 화면은 안드로이드가 막습니다. 앱판(APK)에서는 고를 수 있습니다') + off('📋 앱 목록에 넣기', '홈 화면 아이콘을 만들면 함께 들어갑니다') + off('📌 홈 화면 아래 줄(독) 고정', '만든 아이콘을 길게 눌러 아래 줄로 옮겨 주세요') + '<label class="chk"><input type="checkbox" checked disabled><span>📱 홈 화면 아이콘' + (IOS ? ' (설정 앱에서 [설치] 한 번)' : '') + '</span></label>'
+      : row('auto', '⏻ 컴퓨터 켤 때 같이 시작') + row('start', '📋 시작 화면(시작 메뉴)에 고정') + row('task', '📌 작업 표시줄에 고정') + row('desk', '🖥️ 바탕화면 바로가기')) +
     '<button class="btn blue wide" id="iGo">설치</button><button class="btn wide" id="iNo">아니오</button>', () => {
       $('#iNo').onclick = closeS;
       $('#iGo').onclick = () => { const w = {}; $$('#sbox [data-k]').forEach(c => w[c.dataset.k] = c.checked); if (!phone) sv('scPick', w); closeS(); lsS('scMade', '1'); lsS('iconV', ICON_V); doInstall(phone ? { desk: true } : w); }; }); }
@@ -726,7 +727,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- 시작 ---------- */
 $('#ver').textContent = 'Ver' + VER;
 $('#foot').textContent = APPNAME + ' Ver' + VER + (APP ? ' · 앱판' : STANDALONE ? ' · 설치판' : '') + ' · 음악은 모두 프로그램이 직접 만든 소리입니다';
-if (APP) { $('#bInst').textContent = '앱판 사용 중'; $('#bApk').classList.add('hide'); }
+if (APP) { $('#bApk').classList.add('hide'); }
 applyLabels(); showTab(); drawJob();
 const fixTop = () => { $('#job').style.top = $('.top').offsetHeight + 'px'; }; fixTop(); addEventListener('resize', fixTop); setTimeout(fixTop, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !APP) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
