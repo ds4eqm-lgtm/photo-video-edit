@@ -737,6 +737,7 @@ const MIC = { rec: null, field: '', btn: null, base: '' };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 function micJoin(field, base, said) {
   said = (said || '').trim(); if (!said) return base;
+  if (window.VN) said = VN.text(said); // Ver0.52 (지시 52 = 지침 35): 숫자말은 숫자로 ("만오천원" → 15,000원, "공일공 일이삼사" → 010 1234)
   if (field === 'kw') {
     said = said.replace(/\s*(쉼표|콤마|다음|그리고 다음)\s*/g, ', ').replace(/[.。]\s*/g, ', ').replace(/(,\s*)+/g, ', ').replace(/^,\s*|,\s*$/g, '');
     if (!said) return base;
@@ -763,8 +764,17 @@ window.pveVoice = (field, text) => { // 앱판: 모바일 폰 음성 입력 결�
   const el = $('#' + field); if (!el) return;
   document.querySelectorAll('.mic').forEach(b => b.classList.remove('on')); idle();
   if (!text) { toast('말씀을 알아듣지 못했습니다. 🎤 단추를 다시 눌러 주세요.'); return; }
-  const E = micEnter(field, text); if (E.text) micPut(field, micJoin(field, el.value, E.text)); toast('넣었습니다: ' + (E.text || '(엔터)')); if (E.go) setTimeout(() => micGo(field), 400);
+  const E = micEnter(field, text), base0 = el.value; if (E.text) { micPut(field, micJoin(field, base0, E.text)); micHeard(field, base0, E.text); } toast('넣었습니다: ' + (E.text || '(엔터)')); if (E.go) setTimeout(() => micGo(field), 400);
 };
+/* Ver0.52: 들은 말을 고칠 수 있게 칸 아래에 보여 주고 [들은 말 적용]으로 다시 넣음 */
+function micHeard(field, base, said) {
+  const el = $('#' + field); if (!el || !said) return; const lab = el.closest('label') || el.parentElement;
+  let h = lab.nextElementSibling; if (!h || !h.classList.contains('heard')) { h = document.createElement('div'); h.className = 'heard'; lab.after(h);
+    h.innerHTML = '<span>들은 말</span><input class="hTxt" autocomplete="off" data-tip="받아 적은 말 그대로입니다. 잘못 들은 곳을 고친 뒤 [들은 말 적용]을 누르면 이번에 말로 넣은 부분만 바꿔 넣습니다. 숫자는 일이삼·천이백·one two·원 투처럼 어떻게 말해도 숫자로 바꿉니다."><button type="button" class="hGo" data-tip="위 들은 말 칸의 글로 이번에 말로 넣은 부분을 다시 넣습니다.">들은 말 적용</button><button type="button" class="hX" data-tip="들은 말 칸을 닫습니다. 넣은 글은 그대로 남습니다.">✕</button>';
+    h.querySelector('.hGo').onclick = () => { micPut(field, micJoin(field, h.dataset.base || '', h.querySelector('.hTxt').value)); toast('들은 말을 고쳐 넣었습니다', 2500); };
+    h.querySelector('.hX').onclick = () => h.remove(); }
+  h.dataset.base = base; h.querySelector('.hTxt').value = said;
+}
 function micStop() { try { MIC.rec && MIC.rec.stop(); } catch (e) { } }
 function micStart(field, btn) {
   const el = $('#' + field), name = { kw: '키워드', shop: '가게 이름', desc: '올릴 글' }[field];
@@ -800,7 +810,7 @@ function micStart(field, btn) {
   };
   r.onend = () => { clearTimeout(wd);
     btn.classList.remove('on'); if (MIC.rec === r) MIC.rec = null;
-    micPut(field, micJoin(field, MIC.base, fin)); idle();
+    micPut(field, micJoin(field, MIC.base, fin)); idle(); if (fin) micHeard(field, MIC.base, fin);
     if (fin) toast('넣었습니다: ' + fin);
     if (goAfter) setTimeout(() => micGo(field), 300);
   };
