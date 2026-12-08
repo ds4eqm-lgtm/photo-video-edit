@@ -35,8 +35,7 @@ $('#tipCp').onclick = () => copyText($('#tipT').textContent + '\n' + $('#tipD').
   t.addEventListener('pointerdown', e => { if (e.target.tagName === 'BUTTON') return; on = true; const r = t.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; try { t.setPointerCapture(e.pointerId); } catch (x) { } });
   t.addEventListener('pointermove', e => { if (!on) return; const x = ox + e.clientX - sx, y = oy + e.clientY - sy; t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.right = 'auto'; t.style.bottom = 'auto'; });
   t.addEventListener('pointerup', () => { if (!on) return; on = false; const r = t.getBoundingClientRect(); tipPos = { x: Math.max(0, r.left), y: Math.max(0, r.top) }; sv('tipPos', tipPos); }); })();
-document.addEventListener('click', e => { const b = e.target.closest('[data-tip]'); if (!b) return; const k = b.id || b.dataset.tab || b.textContent.trim().slice(0, 20);
-  if (tipSeen[k] === today()) return; tipSeen[k] = today(); sv('tipSeen', tipSeen); showTip(b.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), b.dataset.tip); }, true);
+// Ver0.54 (지침 32 바뀜): 단추를 누를 때 설명을 띄우지 않는다. 설명은 PC 5초 머무름 / 모바일 폰 1초 길게 누름 (tip5.js)
 
 /* ---------- 지금 하는 일 (이름 + 단계 + 막대 + %) ---------- */
 const JOB = { name: '', stage: '', pct: 0, next: '', t0: 0 };

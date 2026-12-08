@@ -147,7 +147,7 @@ textarea{resize:vertical}
 </head>
 <body>
 <header class="top">
-  <span id="ver">Ver0.53</span>
+  <span id="ver">Ver0.55</span>
   <b id="ttl" data-lbl="title">사진·동영상 자동 편집</b>
   <span id="trBtns"><button id="bInst" data-tip="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄(홈 화면 아래 줄) 고정 · 바탕화면(홈 화면) 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 필름 아이콘으로 바꿉니다. 앱판에서도 됩니다.">📌 바탕화면 바로가기</button><button id="bUpd" data-tip="지금 바로 새 판이 있는지 확인합니다. 있으면 ① 받기 N% → ② 설치 N%로 바로 바꾸고, 없으면 &quot;최신판입니다&quot;라고 알려 드립니다. 고른 설정·이름은 그대로 남습니다. (누르지 않아도 켤 때마다 저절로 확인합니다)">⟳ 업데이트</button></span><button id="bClose" data-tip="프로그램을 닫습니다. 만들던 것이 있으면 먼저 알려 드립니다." style="margin-right:6px">✕ 앱 닫기</button>
   <div id="online"></div>
@@ -273,6 +273,7 @@ textarea{resize:vertical}
     <h2 data-lbl="s7">설정</h2>
     <label class="f"><span data-lbl="fName">내 이름 (지금 접속한 사람과 엔딩 크레딧 '촬영'에 보임)</span><input id="myName" placeholder="예: 대표님" autocomplete="off"></label>
     <button class="btn wide" id="bLog" data-tip="이름을 5초 눌러 바꾼 기록을 보고 되돌립니다.">↶ 바꾼 이름 기록·되돌리기</button>
+    <button class="btn wide" id="bAdm" style="background:#2b5fa8;color:#fff" data-tip="관리자 비밀번호를 정하거나 바꿉니다. 두 번 넣기, 틀린 횟수(1~10번), 잠금 시간(1~10분), 지문으로 열기, 프로그램을 열 때도 묻기를 고를 수 있습니다.">🔐 관리자 비밀번호</button>
     <a class="btn wide" id="bApk" href="https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit.apk" data-tip="안드로이드 모바일 폰 앱판(APK)을 받습니다. 앱판은 갤러리에 바로 저장되고 카카오톡·유튜브로 바로 보낼 수 있습니다.">📱 모바일 폰 앱판 받기 (안드로이드)</a>
     <a class="btn wide" id="bPc" href="https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit-pc.zip" data-tip="PC판 압축 파일을 받습니다. 압축을 풀지 않고 안의 실행 파일을 눌러도 바탕화면·시작 메뉴 아이콘이 생기고 바로 열립니다.">💻 PC판 받기 (윈도우)</a>
     <div class="note">이름·제목·칸 이름은 5초 동안 누르고 있으면 바꿀 수 있습니다 (누르는 동안 노랗게 차오름). 바꾼 것은 위 단추로 되돌릴 수 있습니다.</div>
@@ -299,14 +300,214 @@ textarea{resize:vertical}
 <div id="sheet"><div id="sbox"></div></div>
 <div id="menu"></div>
 <div id="upd"><div class="bx"><div id="updT" style="font-size:18px;font-weight:800">새 판으로 바꾸는 중</div><div class="bar" style="margin-top:12px"><i id="updB"></i></div><div id="updS" class="note" style="color:#d6cfc7"></div></div></div>
-<script src="samples/samples.js?v=53"></script>
-<script src="js/vnum.js?v=53"></script>
-<script src="js/data.js?v=53"></script>
-<script src="js/sense.js?v=53"></script>
-<script src="js/music.js?v=53"></script>
-<script src="js/opening.js?v=53"></script>
-<script src="js/render.js?v=53"></script>
-<script src="js/app.js?v=53"></script>
-<script src="js/ex.js?v=53"></script>
+<script src="samples/samples.js?v=55"></script>
+<script src="js/vnum.js?v=55"></script>
+<script src="js/data.js?v=55"></script>
+<script src="js/sense.js?v=55"></script>
+<script src="js/music.js?v=55"></script>
+<script src="js/opening.js?v=55"></script>
+<script src="js/render.js?v=55"></script>
+<script src="js/app.js?v=55"></script>
+<script src="js/ex.js?v=55"></script>
+<script src="js/admlock.js?v=55"></script>
+<script>/* 0.55 관리자 비밀번호 (지침 43·44): 설정에서 켜면 프로그램을 열 때 비밀번호 두 번(또는 지문) */
+ADMLOCK.init({name:'사진·동영상 자동 편집',ns:'pve',toast:(t,ms)=>toast(t,ms),get:()=>{try{return JSON.parse(localStorage.getItem('pve_adm')||'null')}catch(e){return null}},put:v=>{v?localStorage.setItem('pve_adm',JSON.stringify(v)):localStorage.removeItem('pve_adm')}});
+document.getElementById('bAdm').addEventListener('click',()=>ADMLOCK.open());</script>
+<!--TIP5-START-->
+<script>
+/* 설명 띄우기: PC 5초 머무름 / 모바일 폰 1초 길게 누름 (지침 32, 2026-12-04) */
+/* 공통 설명 띄우기 tip5.js (대표님 지침 32, 2026-12-04 바뀜)
+   PC: 마우스가 단추·칸 위에 5초 가만히 머물러야 설명이 뜬다 (지나가기만 하면 안 뜬다).
+   모바일 폰: 1초 길게 누르면 설명이 뜨고, 손을 떼도 그 단추는 실행하지 않는다 (짧게 누르면 원래 동작, 5초 누르면 고치기는 프로그램 그대로).
+   설명 창: [📋 복사] [오늘 더 이상 보지 않기] [닫기]. 위 손잡이를 끌어 옮기면 그 자리에 고정. 저절로 닫히지 않는다.
+   쓰는 법: tip5.js 를 넣은 뒤 TIP5.init({key:'pallet', tips:[['#id 또는 단추 글자', '설명'], ...], skipLong:'.sec'})
+   - data-tip="..." 이 있으면 그 글, 없으면 title="..." (브라우저 기본 말풍선은 끈다), 없으면 tips 목록, 없으면 단추 글자로 만든 설명.
+   - skipLong: 1초 길게 누르기를 프로그램이 따로 쓰는 곳(분류 메뉴 등). 그곳은 길게 눌러도 설명을 띄우지 않는다. */
+(function () {
+  'use strict';
+  if (window.TIP5) return;
+  var DWELL = 5000, LONG = 1000;
+  var cfg = { key: 'app', tips: [], skipLong: '', sel: '' };
+  var box, tTxt, tHead, tSt, onBtn, pinned = false, dwell = 0, mx = -999, my = -999, lastEl = null;
+  var lp = 0, lpFired = false, lx = 0, ly = 0, lastTouch = 0;
+  var BASE = 'button,summary,input,select,textarea,label,a[href],[role=button],[data-tip],[data-tip5t],[title],.btn,.tab,.chip';
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function lsG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsS(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function offKey() { return 'tip5off_' + cfg.key; }
+  function dayOff() { return lsG(offKey()) === today(); }
+  function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  // 브라우저 기본 말풍선(title)은 마우스를 대자마자 뜨므로, 대는 순간 data-tip으로 옮겨 끈다
+  function steal(el) {
+    for (var n = el; n && n.nodeType === 1 && n !== document.body; n = n.parentNode) {
+      if (n.hasAttribute && n.hasAttribute('title') && !(n.namespaceURI && n.namespaceURI.indexOf('svg') >= 0)) {
+        var t = n.getAttribute('title'); n.removeAttribute('title');
+        if (t && !n.hasAttribute('data-tip')) n.setAttribute('data-tip5t', t);
+      }
+    }
+  }
+  function target(el) {
+    if (!el || !el.closest || (box && box.contains(el)) || el === onBtn) return null;
+    var s = BASE + (cfg.sel ? ',' + cfg.sel : '');
+    return el.closest(s);
+  }
+  function label(el) {
+    var t = clean(el.getAttribute('aria-label') || '');
+    if (!t && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+      var lb = el.id && document.querySelector('label[for="' + el.id + '"]');
+      t = clean(el.placeholder || (lb && lb.textContent) || (el.closest('label') && el.closest('label').textContent) || '');
+    }
+    if (!t && el.tagName === 'SELECT') { var o = el.options && el.options[el.selectedIndex]; t = clean((el.closest('label') && el.closest('label').textContent) || (o && o.text) || ''); }
+    if (!t) t = clean(el.textContent || el.value || '');
+    return t.slice(0, 60);
+  }
+  function text(el) {
+    var t = el.getAttribute('data-tip'); if (t) return t;
+    var i, x, lbl = label(el), tt = el.getAttribute('data-tip5t');
+    for (i = 0; i < cfg.tips.length; i++) {
+      x = cfg.tips[i];
+      try { if (/^[#.\[]|^[a-z]+[#.\[]/.test(x[0]) && el.matches(x[0])) return x[1]; } catch (e) {}
+    }
+    for (i = 0; i < cfg.tips.length; i++) { x = cfg.tips[i]; if (lbl && !/^[#.\[]/.test(x[0]) && lbl.indexOf(x[0]) === 0) return x[1]; }
+    for (i = 0; i < cfg.tips.length; i++) { x = cfg.tips[i]; if (lbl && !/^[#.\[]/.test(x[0]) && x[0].length > 1 && lbl.indexOf(x[0]) >= 0) return x[1]; }
+    if (tt) return tt;
+    if (!lbl) return null;
+    var tg = el.tagName;
+    if (tg === 'INPUT' && /checkbox|radio/.test(el.type)) return '[' + lbl + '] 체크 칸입니다. 누르면 켜지고, 다시 누르면 꺼집니다.';
+    if (tg === 'INPUT' || tg === 'TEXTAREA') return '"' + lbl + '"을(를) 적는 칸입니다. 눌러서 글자나 숫자를 넣으세요.';
+    if (tg === 'SELECT') return '"' + lbl + '" 고르기 칸입니다. 눌러서 목록에서 하나를 고르세요.';
+    if (tg === 'LABEL') return lbl;
+    if (tg === 'A') return '[' + lbl + '] 누르면 이 주소를 엽니다.';
+    return '[' + lbl + '] 단추입니다. 누르면 "' + lbl + '" 일을 합니다.';
+  }
+  function css() {
+    var s = document.createElement('style');
+    s.textContent = '#tip5{position:fixed;z-index:2147483000;display:none;width:380px;max-width:calc(100vw - 16px);background:#102a43;color:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);font:15px/1.6 system-ui,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;text-align:left;touch-action:none}' +
+      '#tip5 .h{color:#9fb3c8;font-size:12px;text-align:center;padding:5px 8px 2px;cursor:move;user-select:none;-webkit-user-select:none}' +
+      '#tip5 .b{padding:2px 14px 4px;white-space:pre-line;user-select:text;-webkit-user-select:text;max-height:55vh;overflow:auto}' +
+      '#tip5 .s{padding:0 14px;font-size:12px;color:#cfe3ff}' +
+      '#tip5 .f{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:8px 10px 10px}' +
+      '#tip5 .f button{border:0;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:700;background:#334e68;color:#fff;cursor:pointer;min-height:36px}' +
+      '#tip5 .f button.x{background:#fff;color:#102a43}' +
+      '#tip5on{position:fixed;left:8px;bottom:8px;z-index:2147482999;display:none;border:0;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;background:#334e68;color:#fff;opacity:.85;cursor:pointer}';
+    document.head.appendChild(s);
+  }
+  function build() {
+    css();
+    box = document.createElement('div'); box.id = 'tip5';
+    box.innerHTML = '<div class="h">⠿ 끌어서 옮기면 그 자리에 고정됩니다</div><div class="b"></div><div class="s"></div>' +
+      '<div class="f"><button type="button" data-a="cp">📋 복사</button><button type="button" data-a="day">오늘 더 이상 보지 않기</button><button type="button" class="x" data-a="x">✕ 닫기</button></div>';
+    document.body.appendChild(box);
+    tHead = box.querySelector('.h'); tTxt = box.querySelector('.b'); tSt = box.querySelector('.s');
+    box.addEventListener('click', function (e) {
+      var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+      e.stopPropagation();
+      if (a === 'x') close();
+      else if (a === 'day') { lsS(offKey(), today()); close(); onDraw(); }
+      else if (a === 'cp') copy();
+    });
+    onBtn = document.createElement('button'); onBtn.id = 'tip5on'; onBtn.type = 'button'; onBtn.textContent = '💬 설명 다시 켜기';
+    onBtn.onclick = function () { lsS(offKey(), null); onDraw(); };
+    document.body.appendChild(onBtn); onDraw();
+    drag();
+  }
+  function onDraw() { if (onBtn) onBtn.style.display = dayOff() ? 'block' : 'none'; }
+  function copy() {
+    var t = tTxt.textContent, done = function () { tSt.textContent = '설명을 복사했습니다'; };
+    try { if (window.App && App.copyText) { App.copyText(t); done(); return; } } catch (e) {}
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fb); else fb();
+    function fb() { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) {} a.remove(); }
+  }
+  function status() { tSt.textContent = pinned ? '📌 고정됨 · [닫기]를 누를 때까지 떠 있습니다' : '[닫기]를 누를 때까지 떠 있습니다'; }
+  function close() { box.style.display = 'none'; pinned = false; lastEl = null; }
+  function place(el) {
+    var r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    var y = r.bottom + 8; if (y + h > innerHeight - 4) y = r.top - h - 8; if (y < 4) y = Math.max(4, innerHeight - h - 4);
+    box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; box.style.top = y + 'px';
+  }
+  function show(el) {
+    if (dayOff()) return false;
+    var t = text(el); if (!t) return false;
+    if (lastEl === el && box.style.display === 'block') return true;
+    lastEl = el; tTxt.textContent = t; box.style.display = 'block'; status();
+    if (!pinned) place(el);
+    return true;
+  }
+  function drag() {
+    var d = null, moved = false;
+    function at(x, y) {
+      if (!d) return; if (!moved && Math.abs(x - d.px) + Math.abs(y - d.py) < 6) return; moved = true;
+      box.style.left = Math.max(0, Math.min(innerWidth - 60, x - d.dx)) + 'px'; box.style.top = Math.max(0, Math.min(innerHeight - 30, y - d.dy)) + 'px';
+    }
+    function start(e, x, y) {
+      if (e.target.closest('button') || String(window.getSelection && getSelection())) return;
+      var r = box.getBoundingClientRect(); d = { px: x, py: y, dx: x - r.left, dy: y - r.top }; moved = false;
+    }
+    function end() { if (d && moved) { pinned = true; status(); } d = null; }
+    box.addEventListener('mousedown', function (e) { if (e.target === tHead) e.preventDefault(); start(e, e.clientX, e.clientY); });
+    box.addEventListener('touchstart', function (e) { start(e, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    document.addEventListener('mousemove', function (e) { if (d) at(e.clientX, e.clientY); });
+    document.addEventListener('touchmove', function (e) { if (d) { e.preventDefault(); at(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    document.addEventListener('mouseup', end); document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  }
+  function hook() {
+    // PC: 마우스를 대면 기본 말풍선만 끄고, 5초 가만히 머물면 설명
+    document.addEventListener('mouseover', function (e) { if (Date.now() - lastTouch > 1500) steal(e.target); }, true);
+    document.addEventListener('mousemove', function (e) {
+      if (Date.now() - lastTouch < 1500) return; // 손가락이 만든 가짜 마우스 움직임은 무시
+      if (Math.abs(e.clientX - mx) + Math.abs(e.clientY - my) <= 6) return; // 가만히 있는 동안은 계속 센다
+      mx = e.clientX; my = e.clientY; clearTimeout(dwell);
+      if (dayOff()) return;
+      var el = target(e.target); if (!el) return;
+      dwell = setTimeout(function () { show(el); }, DWELL);
+    }, true);
+    document.addEventListener('mousedown', function (e) {
+      clearTimeout(dwell);
+      if (Date.now() - lastTouch < 1500) return; // 손가락을 뗀 뒤 따라오는 가짜 마우스 누름은 무시
+      if (box.style.display === 'block' && !box.contains(e.target) && !pinned) close();
+    }, true);
+    document.addEventListener('keydown', function (e) { clearTimeout(dwell); if (e.key === 'Escape' && box.style.display === 'block') close(); }, true);
+    addEventListener('wheel', function () { clearTimeout(dwell); }, { passive: true });
+    document.addEventListener('mouseleave', function () { clearTimeout(dwell); });
+    // 모바일 폰: 1초 길게 누르면 설명, 손을 떼도 단추는 실행하지 않음
+    document.addEventListener('touchstart', function (e) {
+      lastTouch = Date.now(); lpFired = false; clearTimeout(lp);
+      if (box.contains(e.target) || e.touches.length > 1) return;
+      if (box.style.display === 'block' && !pinned) close();
+      var el = target(e.target); if (!el) return;
+      steal(e.target);
+      if (cfg.skipLong) { try { if (e.target.closest(cfg.skipLong)) return; } catch (x) {} }
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      lp = setTimeout(function () { if (show(el)) { lpFired = true; try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } }, LONG);
+    }, { passive: true, capture: true });
+    document.addEventListener('touchmove', function (e) { var p = e.touches[0]; if (Math.abs(p.clientX - lx) + Math.abs(p.clientY - ly) > 12) clearTimeout(lp); }, { passive: true, capture: true });
+    document.addEventListener('touchend', function () { lastTouch = Date.now(); clearTimeout(lp); }, true);
+    document.addEventListener('touchcancel', function () { clearTimeout(lp); }, true);
+    document.addEventListener('click', function (e) {
+      if (lpFired && !box.contains(e.target)) { e.stopPropagation(); e.preventDefault(); }
+      lpFired = false;
+    }, true);
+    document.addEventListener('contextmenu', function (e) {
+      if (lpFired && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault();
+    }, true);
+  }
+  window.TIP5 = {
+    init: function (o) {
+      o = o || {}; for (var k in o) cfg[k] = o[k];
+      var go = function () { if (!box) { build(); hook(); } };
+      if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+      return window.TIP5;
+    },
+    add: function (list) { cfg.tips = cfg.tips.concat(list || []); },
+    show: function (el) { return el && show(el); },
+    close: function () { if (box) close(); },
+    reset: function () { lsS(offKey(), null); onDraw(); },
+    DWELL: DWELL
+  };
+})();
+
+TIP5.init({"key": "pve", "tips": [["[data-m=off]", "슬로우(느리게 보여 주기)를 쓰지 않습니다. 모든 장면이 원래 빠르기로 나옵니다."], ["[data-m=ai]", "영상마다 움직임이 가장 큰 곳을 프로그램이 찾아 그 구간만 느리게 보여 줍니다."], ["[data-m=each]", "넣은 영상마다 한 구간씩 느리게 보여 줍니다."], ["[data-m=last]", "마지막 장면만 느리게 보여 줍니다."], ["[data-m=first]", "첫 장면만 느리게 보여 줍니다."], ["[data-m=all]", "모든 영상을 처음부터 끝까지 느리게 보여 줍니다. 길이가 늘어납니다."], ["[data-m=more]", "얼마나 느리게(0.5배 등)·몇 초 동안 느리게 할지 ⑤ 칸에서 자세히 고릅니다."], ["#opNone", "여는 화면(오프닝)에 넣을 것을 모두 뺍니다."], ["#opAll", "여는 화면(오프닝)에 넣을 것을 모두 넣습니다."], ["#sQr", "이 프로그램 주소를 QR 그림으로 크게 보여 줍니다. 모바일 폰 카메라로 비추면 바로 열립니다."], ["주소 복사", "이 프로그램 주소를 복사합니다. 카카오톡·문자·메일 어디든 붙여넣기(PC는 Ctrl+V, 모바일 폰은 길게 눌러 붙여넣기) 하면 됩니다."], ["카카오톡", "주소를 저절로 복사하고, 이미 로그인된 카카오톡을 엽니다. 보낼 대화방에서 붙여넣기만 하면 됩니다. 새로 로그인하지 않습니다."], ["플로우", "주소를 저절로 복사하고, 이미 로그인된 플로우를 엽니다. 보낼 곳에 붙여넣기만 하면 됩니다."], ["문자", "주소가 들어간 문자 보내기 화면을 엽니다. 받는 사람만 고르면 됩니다. PC에서는 \"휴대폰과 연결\" 앱으로 엽니다."], ["QR", "이 프로그램 주소를 QR 그림으로 크게 보여 줍니다. 다른 사람이 모바일 폰 카메라로 비추면 바로 열립니다."], ["다른 앱", "모바일 폰의 나눠 주기 창을 열어 메일·밴드 등 다른 앱으로 주소를 보냅니다."]]});
+</script>
+<!--TIP5-END-->
 </body>
 </html>

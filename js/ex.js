@@ -245,16 +245,8 @@ function tipBubble(b, x, y) { let d = $('#tipb'); if (!d) { d = document.createE
   d.style.left = L + 'px'; d.style.top = T + 'px'; }
 function tipHide() { const d = $('#tipb'); if (d) d.style.display = 'none'; }
 (function () { let lp = null, sx = 0, sy = 0, hv = null, fired = null;
-  document.addEventListener('pointerdown', e => { const tb = $('#tipb'); if (tb && tb.style.display === 'block' && !tb.contains(e.target) && !e.target.closest('.tipq')) tipHide();
-    const b = e.target.closest('[data-tip]'); if (!b || e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; clearTimeout(lp);
-    lp = setTimeout(() => { lp = null; fired = b; tipBubble(b, sx); try { navigator.vibrate && navigator.vibrate(15); } catch (x) { } }, 550); }, true);
-  document.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) { clearTimeout(lp); lp = null; } }, true);
-  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { clearTimeout(lp); lp = null; }, true));
-  window.addEventListener('click', e => { if (fired && fired.contains(e.target)) { e.preventDefault(); e.stopPropagation(); fired = null; return; } fired = null;
-    const q = e.target.closest('.tipq'); if (q) { e.preventDefault(); e.stopPropagation(); tipBubble(q.closest('[data-tip]'), e.clientX); } }, true);
-  document.addEventListener('contextmenu', e => { if (e.target.closest('[data-tip]') && fired) e.preventDefault(); }, true);
-  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-tip]'); clearTimeout(hv); if (!b) return; hv = setTimeout(() => tipBubble(b, e.clientX), 450); });
-  document.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-tip]'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(hv); tipHide(); } });
+  // Ver0.54 (지침 32 바뀜): 0.45초 마우스·0.55초 길게 누르기 설명은 없애고 tip5.js(PC 5초 / 모바일 폰 1초)가 맡는다. ⓘ 를 누르면 바로 설명
+  window.addEventListener('click', e => { const q = e.target.closest('.tipq'); if (q) { e.preventDefault(); e.stopPropagation(); if (window.TIP5) TIP5.show(q.closest('[data-tip]')); } }, true);
   const mark = root => (root || document).querySelectorAll('label[data-tip], .capat[data-tip] .sbt, .slowsel[data-tip]').forEach(el => { const host = el.matches('.sbt') ? el : (el.querySelector('span') || el); if (host.querySelector('.tipq')) return; const q = document.createElement('span'); q.className = 'tipq'; q.textContent = 'ⓘ'; q.title = '눌러서 설명 보기'; host.appendChild(q); });
   mark(); new MutationObserver(() => mark($('#sbox'))).observe($('#sbox'), { childList: true }); })();
 
