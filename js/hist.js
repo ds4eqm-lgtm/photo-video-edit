@@ -1,6 +1,6 @@
 /* 공통 고친 이력 (HIST) — 대표님 프로젝트 지침 50, 2026-12-10
    기록을 넣고·고치고·지울 때마다 누가·언제(초까지)·무엇을·바뀌기 전 → 바뀐 뒤 를 남기고
-   [↶ 직전 취소] 와 이력의 어느 시점으로든 [이 고침 전으로 되돌리기] 를 할 수 있게 합니다.
+   [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 와 이력의 어느 시점으로든 [이 고침 전으로 되돌리기] 를 할 수 있게 합니다.
    되돌린 것도 이력에 남고, 이력은 지워지지 않습니다 (되돌림을 다시 되돌릴 수도 있음).
 
    쓰는 법 (기기 안에 JSON으로 자료를 두는 프로그램):
@@ -42,7 +42,7 @@ function toast(t,ms){try{H.o&&H.o.toast?H.o.toast(t,ms||7000):console.log(t)}cat
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* 오후 05시 24분 00초 처럼 초까지 */
 H.when=function(t){const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0'),h=d.getHours();
-  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'};
+  return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'};
 
 /* ---------- 바뀐 곳 찾기 ---------- */
 const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -119,17 +119,28 @@ function revertSet(list,label,extra){
   const ne=H.mark(label,Object.assign({u:ids},extra||{}));
   if(ne){list.forEach(e=>{e.by=ne.id});save()}
   H.paint();return true}
-/* ↶ 직전 취소 = 아직 안 되돌린 가장 최근 고침 하나 */
-H.undoLast=function(){for(let i=H.log.length-1;i>=0;i--){const e=H.log[i];if(e.by||e.u)continue;
-    if(revertSet([e],'↶ 직전 취소: '+e.w)){toast('직전에 고친 것을 취소했습니다: '+e.w+'\n(📜 고친 이력에 남았고, 다시 하려면 그 줄의 [다시 하기])',9000)}return}
-  toast('취소할 고침이 없습니다')};
+/* 지침 51·52·53 (2026-12-11): 되돌리기는 두 방향 짝 [◀ 뒤로 되돌리기] [앞으로 되돌리기 ▶], 알림·미리 보기·이력 모두 연월일 시분초 */
+H.BK='◀ 뒤로 되돌리기';H.FW='앞으로 되돌리기 ▶';
+const origW=w=>String(w||'').replace(/^(↶|◀|↷|▶) ?(직전 취소: |뒤로 되돌림: |다시 하기: |앞으로 되돌림: )?/,'').replace(/ \((그 기록을 고친|처음 고친) 시각 [^)]*\)$/,'');
+/* ◀ 뒤로 되돌리기 = 아직 안 되돌린 가장 최근 고침 하나 */
+H.backNext=function(){for(let i=H.log.length-1;i>=0;i--){const e=H.log[i];if(e.by||e.u)continue;return e}return null};
+/* 앞으로 되돌리기 = 가장 최근에 뒤로 되돌린 것 (그 뒤 새로 고친 것이 있으면 없음) */
+H.fwdNext=function(){for(let i=H.log.length-1;i>=0;i--){const e=H.log[i];if(e.by)continue;if(e.fw)continue;if(e.u)return e;return null}return null};
+H.origOf=function(u){const L=(u.u||[]).map(id=>H.log.find(x=>x.id===id)).filter(Boolean);return L.length?L.reduce((a,b)=>a.t<b.t?a:b):null};
+H.peek=function(){const b=H.backNext(),f=H.fwdNext(),o=f&&H.origOf(f);
+  return {b:b?'「'+b.w+'」 (고친 시각 '+H.when(b.t)+')':'',f:f?'「'+origW(f.w)+'」 (처음 고친 시각 '+(o?H.when(o.t):'모름')+', 뒤로 되돌린 시각 '+H.when(f.t)+')':''}};
+H.undoLast=function(){const e=H.backNext();if(!e){toast('뒤로 되돌릴 고침이 없습니다');return}
+  if(revertSet([e],'◀ 뒤로 되돌림: '+e.w+' (그 기록을 고친 시각 '+H.when(e.t)+')'))toast('◀ 뒤로 되돌렸습니다: '+e.w+'\n그 기록을 고친 시각 '+H.when(e.t)+'\n(다시 살리려면 [앞으로 되돌리기 ▶])',12000)};
+H.redoLast=function(){const f=H.fwdNext();if(!f){toast('앞으로 되돌릴 것이 없습니다');return}const o=H.origOf(f),w=origW(f.w);
+  if(H.redo(f.id))toast('앞으로 되돌렸습니다 ▶ '+w+'\n처음 고친 시각 '+(o?H.when(o.t):'모름')+' · 뒤로 되돌린 시각 '+H.when(f.t),12000)};
 /* 이 고침 전으로 되돌리기 = 그 고침과 그 뒤 고침(아직 안 되돌린 것) 모두 */
 H.toPoint=function(id){const i=H.log.findIndex(e=>e.id===id);if(i<0)return;
   const list=H.log.slice(i).filter(e=>!e.by&&!e.u);const e=H.log[i];
   return revertSet(list,'↶ 되돌림 ('+list.length+'가지): '+H.when(e.t)+' 「'+e.w+'」 전으로')};
 /* 되돌림 다시 하기 = 되돌림 고침을 되돌림 */
-H.redo=function(id){const e=H.log.find(x=>x.id===id);if(!e||e.by)return;const r=revertSet([e],'↷ 다시 하기: '+e.w.replace(/^↶ /,''));
-  if(r)(e.u||[]).forEach(u=>{const x=H.log.find(y=>y.id===u);if(x)delete x.by});save();H.paint()};
+H.redo=function(id){const e=H.log.find(x=>x.id===id);if(!e||e.by)return false;const o=H.origOf(e);
+  const r=revertSet([e],'▶ 앞으로 되돌림: '+origW(e.w)+' (처음 고친 시각 '+(o?H.when(o.t):'모름')+', 뒤로 되돌린 시각 '+H.when(e.t)+')',{fw:1});
+  if(r)(e.u||[]).forEach(u=>{const x=H.log.find(y=>y.id===u);if(x)delete x.by});save();H.paint();return r};
 
 /* ---------- 창 ---------- */
 function confirmBox(msg,yes){return new Promise(res=>{st();const bg=document.createElement('div');bg.className='hst-bg';bg.style.zIndex='2147482500';bg.style.alignItems='center';
@@ -140,13 +151,13 @@ H.confirm=confirmBox;
    row = {id,t,who,w,kind,ch:[{where,k,a,b}],undone:bool,isUndo:bool,canUndo:bool,canRedo:bool} */
 function rowHtml(r){const tag=r.isUndo?'undo':(r.kind||'edit');
   const det=(r.ch||[]).slice(0,10).map(c=>'<div class="hst-c">'+(c.where?esc(c.where)+(c.k?' › ':': '):'')+(c.k?esc(c.k)+': ':'')+'<del>'+esc(c.a)+'</del> → <ins>'+esc(c.b)+'</ins></div>').join('')+((r.ch||[]).length>10?'<div class="hst-c">… 그 밖에 '+(r.ch.length-10)+'곳</div>':'');
-  return '<div class="hst-r'+(r.undone?' off':'')+'"><span class="hst-tag '+tag+'">'+(r.isUndo?'되돌림':H.kindName[r.kind]||'고침')+'</span><span class="hst-w">'+esc(r.w)+'</span>'+(r.undone?' <span class="hst-t">(되돌려짐)</span>':'')+
+  return '<div class="hst-r'+(r.undone?' off':'')+'"><span class="hst-tag '+tag+'">'+(r.isFwd?'앞으로':r.isUndo?'뒤로':H.kindName[r.kind]||'고침')+'</span><span class="hst-w">'+esc(r.w)+'</span>'+(r.undone?' <span class="hst-t">(되돌려짐)</span>':'')+
    '<div class="hst-t">'+esc(H.when(r.t))+' · '+esc(r.who||'이름 없음')+'</div>'+det+
-   '<div class="hst-rb">'+(r.canUndo?'<button class="hst-b u" data-to="'+esc(r.id)+'" title="이 고침과 그 뒤에 고친 것을 모두 그 전 모습으로 되돌립니다">↶ 이 고침 전으로 되돌리기</button>':'')+(r.canRedo?'<button class="hst-b g" data-re="'+esc(r.id)+'" title="이 되돌림을 취소하고 다시 바뀐 모습으로 돌립니다">↷ 다시 하기</button>':'')+'</div></div>'}
+   '<div class="hst-rb">'+(r.canUndo?'<button class="hst-b u" data-to="'+esc(r.id)+'" title="이 고침과 그 뒤에 고친 것을 모두 그 전 모습으로 되돌립니다">◀ 이 고침 전으로 뒤로 되돌리기</button>':'')+(r.canRedo?'<button class="hst-b g" data-re="'+esc(r.id)+'" title="뒤로 되돌린 것을 다시 앞으로 돌려 살립니다">이것 앞으로 되돌리기 ▶</button>':'')+'</div></div>'}
 H.rowHtml=rowHtml;
 /* 함께 쓰는 이력(다른 기기가 쓴 것 포함): 되돌려진 줄은 뒤에서부터 u 로 셈 */
 H.undoneOf=function(log){const S=new Set();for(let i=log.length-1;i>=0;i--){const y=log[i];if(S.has(y.id))continue;(y.u||[]).forEach(id=>S.add(id))}return S};
-H.rowsFrom=function(log){const U=H.undoneOf(log);return log.slice().reverse().map(e=>Object.assign(myRow(e),{undone:U.has(e.id),canUndo:!U.has(e.id)&&!e.u,canRedo:!!e.u&&!U.has(e.id)}))};
+H.rowsFrom=function(log){const U=H.undoneOf(log);return log.slice().reverse().map(e=>Object.assign(myRow(e),{undone:U.has(e.id),canUndo:!U.has(e.id)&&!e.u,canRedo:!!e.u&&!e.fw&&!U.has(e.id)}))};
 /* 그 줄과 그 뒤 줄 가운데 효과가 남은 것 (서로 되돌린 짝은 뺌) */
 H.since=function(log,id){const i=log.findIndex(e=>e.id===id);if(i<0)return [];const R=log.slice(i),ids=new Set(R.map(e=>e.id)),pair=new Set();
   R.forEach(y=>(y.u||[]).forEach(t=>{if(ids.has(t)){pair.add(t);pair.add(y.id)}}));return R.filter(e=>!pair.has(e.id))};
@@ -156,7 +167,7 @@ H.newEntry=function(what,ch,extra){const e=Object.assign({id:uid(),t:Date.now(),
   if(!e.w)e.w=ch.length===1?H.kindName[kindOf(ch[0])]+': '+where(ch[0].p,ch[0]):ch.length+'곳 고침';return e};
 function myRows(){return H.log.slice().reverse().map(e=>myRow(e))}
 function myRow(e){const kinds=new Set(e.ch.map(kindOf));
-  return {id:e.id,t:e.t,who:e.who,w:e.w,kind:kinds.size===1?[...kinds][0]:'edit',isUndo:!!e.u,undone:!!e.by,canUndo:!e.by&&!e.u,canRedo:!!e.u&&!e.by,
+  return {id:e.id,t:e.t,who:e.who,w:e.w,kind:kinds.size===1?[...kinds][0]:'edit',isUndo:!!e.u,isFwd:!!e.fw,undone:!!e.by,canUndo:!e.by&&!e.u,canRedo:!!e.u&&!e.by&&!e.fw,
     ch:e.ch.reduce((L,c)=>{const wh=kindOf(c)!=='edit'&&c.p.length>1&&isObj(c.a!=null?c.a:c.b)?where(c.p.slice(0,-1)):where(c.p,c);detail(c).forEach(d=>L.push({where:wh,k:d.k,a:d.a,b:d.b}));return L},[])}}
 /* 일반 창: opts={title, rows:()=>[], onUndoLast, onTo(id), onRedo(id), note} */
 H.ui=function(opts){st();const old=document.getElementById('hst-win');if(old)old.remove();
@@ -171,29 +182,37 @@ H.ui=function(opts){st();const old=document.getElementById('hst-win');if(old)old
     const ul=bg.querySelector('[data-last]');ul.disabled=!all.some(r=>r.canUndo);
     bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
     bg.querySelectorAll('[data-to]').forEach(b=>b.onclick=async()=>{const r=all.find(x=>x.id===b.dataset.to);const k=all.filter(x=>x.canUndo&&x.t>=r.t).length;
-      if(!await confirmBox(H.when(r.t)+'\n「'+r.w+'」\n\n이 고침 전 모습으로 되돌립니다.'+(k>1?'\n그 뒤에 고친 '+(k-1)+'가지도 함께 되돌아갑니다.':'')+'\n되돌린 것도 이력에 남고, [↷ 다시 하기]로 다시 돌릴 수 있습니다.','되돌리기'))return;
+      const K=all.filter(x=>x.canUndo&&x.t>=r.t).sort((a,b)=>b.t-a.t);
+      if(!await confirmBox('아래 고침이 뒤로 되돌아갑니다 (최근 것부터):\n'+K.slice(0,30).map(x=>'· '+H.when(x.t)+'  「'+x.w+'」').join('\n')+(K.length>30?'\n… 그 밖에 '+(K.length-30)+'가지':'')+'\n\n되돌린 것도 이력에 초까지 남고, [앞으로 되돌리기 ▶]로 다시 살릴 수 있습니다.','◀ 뒤로 되돌리기'))return;
       await opts.onTo(r.id);draw()});
-    bg.querySelectorAll('[data-re]').forEach(b=>b.onclick=async()=>{if(!await confirmBox('이 되돌림을 취소하고 다시 바뀐 모습으로 돌릴까요?','다시 하기'))return;await opts.onRedo(b.dataset.re);draw()})};
+    bg.querySelectorAll('[data-re]').forEach(b=>b.onclick=async()=>{const r=all.find(x=>x.id===b.dataset.re);if(!await confirmBox('뒤로 되돌렸던 것을 앞으로 되돌려 다시 살릴까요?\n\n뒤로 되돌린 시각 '+H.when(r&&r.t)+'\n「'+(r?r.w:'')+'」','앞으로 되돌리기 ▶'))return;await opts.onRedo(b.dataset.re);draw()});
+    const pk=bg.querySelector('.hst-pk');if(pk){const p=opts.peek?opts.peek():{b:'',f:''};pk.innerHTML='<div>◀ 뒤로 되돌리기를 누르면: '+(p.b?'<b>'+esc(p.b)+'</b> → 이것이 되돌아갑니다':'되돌릴 것 없음')+'</div><div>앞으로 되돌리기 ▶를 누르면: '+(p.f?'<b>'+esc(p.f)+'</b> → 이것이 다시 살아납니다':'앞으로 돌릴 것 없음')+'</div>'}
+    const fb=bg.querySelector('[data-fwd]');if(fb){fb.style.display=opts.onFwd?'':'none';fb.disabled=!(opts.peek&&opts.peek().f)}};
   bg.innerHTML='<div class="hst-box"><div class="hst-top"><h3 style="flex:1">📜 '+esc(opts.title||'고친 이력')+'</h3><button class="hst-b x" data-close>닫기 ✕</button></div>'+
    '<div class="hst-t" style="margin-bottom:6px">'+esc(opts.note||'넣고·고치고·지운 것이 모두 남습니다. 누가·언제(초까지)·무엇을, 바뀌기 전(빨강) → 바뀐 뒤(초록). [↶ 이 고침 전으로 되돌리기]는 그 고침과 그 뒤 고침을 한꺼번에 되돌립니다.')+'</div>'+
-   '<div class="hst-top"><button class="hst-b u" data-last title="아직 되돌리지 않은 가장 최근 고침 하나를 취소합니다">↶ 직전 취소</button><input class="hst-in" placeholder="찾기: 이름·번호·날짜·고친 사람" autocomplete="off"><span class="hst-t hst-cnt"></span></div>'+
-   '<div class="hst-list"></div><div class="hst-mid"><button class="hst-b hst-more">더 보기</button></div><div class="hst-bot"><button class="hst-b x" data-close>닫기 ✕</button></div></div>';
+   '<div class="hst-top"><button class="hst-b u" data-last title="아직 되돌리지 않은 가장 최근 고침 하나를 뒤로 되돌립니다">◀ 뒤로 되돌리기</button><button class="hst-b g" data-fwd title="뒤로 되돌린 것을 다시 앞으로 돌려 살립니다">앞으로 되돌리기 ▶</button><input class="hst-in" placeholder="찾기: 이름·번호·날짜·고친 사람" autocomplete="off"><span class="hst-t hst-cnt"></span></div>'+
+   '<div class="hst-t hst-pk" style="margin:0 0 6px;line-height:1.5"></div><div class="hst-list"></div><div class="hst-mid"><button class="hst-b hst-more">더 보기</button></div><div class="hst-bot"><button class="hst-b x" data-close>닫기 ✕</button></div></div>';
   document.body.appendChild(bg);
   bg.querySelector('.hst-in').oninput=e=>{f=e.target.value.trim();draw()};
   bg.querySelector('.hst-more').onclick=()=>{n+=200;draw()};
   bg.querySelector('[data-last]').onclick=async()=>{const r=opts.rows().find(x=>x.canUndo);if(!r)return;
-    if(!await confirmBox('직전에 고친 것을 취소할까요?\n\n'+H.when(r.t)+'\n「'+r.w+'」','직전 취소'))return;await opts.onUndoLast();draw()};
+    if(!await confirmBox('뒤로 되돌릴까요? 아래 고침이 되돌아갑니다.\n\n고친 시각 '+H.when(r.t)+'\n「'+r.w+'」','◀ 뒤로 되돌리기'))return;await opts.onUndoLast();draw()};
+  bg.querySelector('[data-fwd]').onclick=async()=>{if(!opts.onFwd)return;const p=opts.peek?opts.peek():{f:''};if(!p.f)return;
+    if(!await confirmBox('앞으로 되돌릴까요? 아래 것이 다시 살아납니다.\n\n'+p.f,'앞으로 되돌리기 ▶'))return;await opts.onFwd();draw()};
   bg.addEventListener('click',e=>{if(e.target===bg)close()});draw();return {close,draw}};
-H.open=function(){return H.ui({title:(H.o.name?H.o.name+' ':'')+'고친 이력',rows:myRows,onUndoLast:()=>H.undoLast(),onTo:id=>H.toPoint(id),onRedo:id=>H.redo(id)})};
+H.open=function(){return H.ui({title:(H.o.name?H.o.name+' ':'')+'고친 이력',rows:myRows,onUndoLast:()=>H.undoLast(),onFwd:()=>H.redoLast(),peek:()=>H.peek(),onTo:id=>H.toPoint(id),onRedo:id=>H.redo(id)})};
 /* 단추 두 개 넣기 */
 H.btns=[];
-H.buttons=function(el,cls){if(!el)return;st();const a=document.createElement('button'),b=document.createElement('button');
-  a.type=b.type='button';a.className=b.className=cls||'hst-b';a.classList.add('u');a.textContent='↶ 직전 취소';b.textContent='📜 고친 이력';
-  a.setAttribute('data-tip','바로 전에 넣거나 고치거나 지운 것 하나를 취소합니다. 취소한 것도 이력에 남고 [📜 고친 이력]에서 [↷ 다시 하기]로 다시 돌릴 수 있습니다.');
+H.buttons=function(el,cls){if(!el)return;st();const a=document.createElement('button'),b=document.createElement('button'),c=document.createElement('button');
+  a.type=b.type=c.type='button';a.className=b.className=c.className=cls||'hst-b';a.classList.add('u');c.classList.add('g');a.textContent=H.BK;c.textContent=H.FW;b.textContent='📜 고친 이력';
+  a.setAttribute('data-tip','[◀ 뒤로 되돌리기] 바로 전에 넣거나 고치거나 지운 것 하나를 되돌립니다. 누르면 무엇이 언제(연월일 시분초) 고친 것인지 먼저 보여 주고 묻습니다. 되돌린 것도 이력에 초까지 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있습니다.');
+  c.setAttribute('data-tip','[앞으로 되돌리기 ▶] 뒤로 되돌린 것을 다시 앞으로 돌려 살립니다. 누르면 무엇이 살아나는지와 처음 고친 시각·뒤로 되돌린 시각(초까지)을 먼저 보여 주고 묻습니다. 누른 것도 이력에 초까지 남습니다. 뒤로 되돌린 뒤 새로 고치면 앞으로 돌릴 것은 사라집니다.');
+  c.onclick=async()=>{const p=H.peek();if(!p.f){toast('앞으로 되돌릴 것이 없습니다');return}
+    if(!await confirmBox('앞으로 되돌릴까요? 아래 것이 다시 살아납니다.\n\n'+p.f,'앞으로 되돌리기 ▶'))return;H.redoLast()};
   b.setAttribute('data-tip','누가·언제(초까지)·무엇을 넣고 고치고 지웠는지, 바뀌기 전 → 바뀐 뒤를 모두 봅니다. 어느 줄이든 [↶ 이 고침 전으로 되돌리기]로 그때 모습으로 돌릴 수 있습니다.');
-  a.onclick=async()=>{const e=[...H.log].reverse().find(x=>!x.by&&!x.u);if(!e){toast('취소할 고침이 없습니다');return}
-    if(!await confirmBox('직전에 고친 것을 취소할까요?\n\n'+H.when(e.t)+'\n「'+e.w+'」','직전 취소'))return;H.undoLast()};
-  b.onclick=()=>H.open();el.appendChild(a);el.appendChild(b);H.btns.push(a);H.paint()};
-H.paint=function(){const n=H.log.filter(x=>!x.by&&!x.u).length;H.btns.forEach(a=>{a.disabled=!n})};
+  a.onclick=async()=>{const e=H.backNext();if(!e){toast('뒤로 되돌릴 고침이 없습니다');return}
+    if(!await confirmBox('뒤로 되돌릴까요? 아래 고침이 되돌아갑니다.\n\n고친 시각 '+H.when(e.t)+'\n「'+e.w+'」','◀ 뒤로 되돌리기'))return;H.undoLast()};
+  b.onclick=()=>H.open();el.appendChild(a);el.appendChild(c);el.appendChild(b);H.btns.push([a,c]);H.paint()};
+H.paint=function(){const p=H.peek();H.btns.forEach(([a,c])=>{a.disabled=!p.b;a.title=p.b?'누르면 되돌아감: '+p.b:'';c.disabled=!p.f;c.title=p.f?'누르면 다시 살아남: '+p.f:''})};
 root.HIST=H;
 })(typeof window!=='undefined'?window:this);
