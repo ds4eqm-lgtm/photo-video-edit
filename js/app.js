@@ -676,7 +676,8 @@ function verNum(v) { const p = String(v).split('.'); return (parseInt(p[0], 10) 
 function checkUpd(force) { if (!force && Date.now() - updAt < 10 * 60000) return; updAt = Date.now();
   fetch((LIVE ? location.origin + location.pathname.replace(/[^\/]*$/, '') : OFFICIAL) + 'version.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.ver || verNum(j.ver) <= verNum(VER)) return; if (ctl || busyTyping()) { pendingUpd = j.ver; return; } doUpdate(j.ver); }).catch(() => { }); }
-const busyTyping = () => { const a = document.activeElement; return a && /INPUT|TEXTAREA/.test(a.tagName) && a.value; };
+/* 0.63 잠금(관리자 확인) 창의 비밀번호 칸은 적는 중으로 보지 않음 → 잠금 화면에서도 저절로 업데이트 */
+const busyTyping = () => { const a = document.activeElement; if (a && a.closest && a.closest('.alk-bg')) return false; return a && /INPUT|TEXTAREA/.test(a.tagName) && a.value; };
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd && !ctl && !busyTyping()) doUpdate(pendingUpd); }, 800));
 async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) return;
   const box = $('#upd'), T = $('#updT'), B = $('#updB'), Sx = $('#updS'); box.style.display = 'flex';
