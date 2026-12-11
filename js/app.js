@@ -687,6 +687,7 @@ async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = n
   for (let p = 0; p <= 100; p += 20) { T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 ' + p + '%'; B.style.width = p + '%'; await new Promise(r => setTimeout(r, 120)); }
   Sx.textContent = '고른 설정·이름은 그대로 남습니다.'; lsS('updDone', v);
   try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); } catch (e) { }
+  try{window.ADMLOCK&&ADMLOCK.updPass&&ADMLOCK.updPass()}catch(e){} /* 2026-12-11 업데이트 통행증 */
   location.replace(location.pathname + '?u=' + v.replace('.', '') + location.hash); }
 (function afterUpd() { const d = lsG('updDone'); if (d && d === VER) { lsS('updDone', ''); setTimeout(() => toast('② 설치 100% ✔ 새 판 Ver' + VER + '으로 바뀌었습니다'), 600); }
   if (/[?&]u=/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } })();
@@ -696,7 +697,7 @@ $('#bUpd').onclick = async () => { const b = $('#bUpd'); if (b.disabled) return;
   try { const r = await fetch((LIVE ? location.origin + location.pathname.replace(/[^\/]*$/, '') : OFFICIAL) + 'version.json?ts=' + Date.now(), { cache: 'no-store' }), j = r.ok ? await r.json() : null;
     if (!j || !j.ver) throw new Error('version');
     const webNew = verNum(j.ver) > verNum(VER), shellV = APP && APP.ver ? String(APP.ver()) : '', shellNew = !!shellV && verNum(j.ver) > verNum(shellV);
-    if (shellNew) { if (APP.updateNow) { APP.updateNow(); toast('앱판 새 판 Ver' + j.ver + '을 지금 받습니다. 위에 ① 받기 N% → ② 설치 N%가 보입니다.', 8000); }
+    if (shellNew) { if (APP.updateNow) { try{window.ADMLOCK&&ADMLOCK.updPass&&ADMLOCK.updPass()}catch(e){} APP.updateNow(); toast('앱판 새 판 Ver' + j.ver + '을 지금 받습니다. 위에 ① 받기 N% → ② 설치 N%가 보입니다.', 8000); }
       else toast('앱판 껍데기는 예전 판(Ver' + shellV + ')이라 다음에 앱을 켤 때 저절로 새 판으로 바뀝니다. 화면은 지금 새 판으로 바꿉니다.', 9000); }
     if (webNew) { if (ctl) { pendingUpd = j.ver; toast('새 판 Ver' + j.ver + '이 있습니다. 지금 만드는 영상이 날아가지 않게, 다 만들면 바로 설치합니다.', 9000); }
       else { idle(); doUpdate(j.ver); return; } }

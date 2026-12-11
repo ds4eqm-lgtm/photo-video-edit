@@ -222,7 +222,12 @@ A.guard=function(map){A.map=Object.assign(A.map||{},map);st();let g=document.get
     e.stopImmediatePropagation();e.preventDefault();const id=b.id;A.need(A.map[id]).then(ok=>{if(!ok)return;const x=document.getElementById(id)||b;pass=x;x.click()})},true)};
 /* 프로그램 전체 잠금 (설정에서 켰을 때만, 함께 쓰는 프로그램은 쓰지 않음) */
 let gating=false;
-A.gate=async function(){const c=A.cfg();if(gating||A._opened||A.o.shared||!c||!c.open||A.ok())return;gating=true;st();
+/* 2026-12-11 대표님 지시 (모든 프로그램): 프로그램 전체 잠금을 한 번 연 뒤에는 [⟳ 업데이트]를 한 번 누르든 연달아 누르든 다시 묻지 않음 (처음 열 때만 물음).
+   업데이트로 다시 열리기(새로 불러오기·앱 다시 설치) 바로 전에 ADMLOCK.updPass() → 이 기기에 10분짜리 통행증. 10분 안이면 몇 번이고 씀, 비밀번호를 바꾸면 맞지 않아 다시 물음 */
+A.updPass=function(){try{const c=A.cfg();if(!c||!c.open||A.o.shared||gating||!(A._opened||A.ok()))return;localStorage.setItem(K('updpass'),JSON.stringify({t:Date.now(),h:c.h}))}catch(e){}};
+A.updPassOk=function(){try{const c=A.cfg(),P=JSON.parse(localStorage.getItem(K('updpass'))||'null');if(P&&c&&P.h===c.h&&Date.now()>=P.t&&Date.now()-P.t<600000)return true;if(P&&!(Date.now()-P.t<600000))localStorage.removeItem(K('updpass'))}catch(e){}return false};
+
+A.gate=async function(){const c=A.cfg();if(gating||A._opened||A.o.shared||!c||!c.open||A.ok())return;if(A.updPassOk()){A._opened=true;try{sessionStorage.setItem(K('unlk'),c.h)}catch(e){}try{A.o.toast&&A.o.toast('✔ 업데이트로 다시 열려 비밀번호를 다시 묻지 않았습니다',7000)}catch(e){}return}gating=true;st();
   const cv=document.createElement('div');cv.id='alk-cover';cv.className='alk-bg full';document.body.appendChild(cv);
   while(!(await A.ask('프로그램 열기',true))){}A._opened=true;cv.remove();gating=false};   /* 한 번 열면 이 창을 닫을 때까지 (다시 열면 또 물음) */
 A.init=function(o){A.o=Object.assign({name:'프로그램',ns:'app',shared:false},o);const gt=()=>{A.gate();setInterval(A.gate,1500)};if(document.body)setTimeout(gt,0);else document.addEventListener('DOMContentLoaded',gt);if(document.body)A.botCheck();else document.addEventListener('DOMContentLoaded',A.botCheck);return A};
