@@ -1,4 +1,4 @@
-﻿사진·동영상 자동 편집 사용설명서 Ver0.63
+﻿사진·동영상 자동 편집 사용설명서 Ver0.64
 (앱판·PC판·웹 주소 모두 같은 번호 Ver0.61)
 
 ■ 무엇을 하는 프로그램인가요
@@ -387,6 +387,14 @@
   - 이제 넓은 글자는 칸 안에서 바로 보통 글자로 바뀌고, 한글 자판 상태로 친 글자도 영문으로 바꿔 맞춰 봅니다. 예전에 넓은 글자로 정한 비밀번호도 그대로 열립니다.
 [Ver0.63에서 바뀐 점] (2026-12-11 대표님 지시: 잠금 화면에서도 자동 업데이트)
   - 관리자 확인(비밀번호) 창이 떠 있어도 새 판을 저절로 받아 바꿉니다. 받기·설치 % 띠가 잠금 창 위에 보입니다.
+  - 예전 판에서 바뀌는 방법: 모바일 폰 앱·PC 바로가기 모두 묻지 않고 저절로 새 판으로 바뀝니다. 만든 영상·설정은 그대로입니다.
+  - 바로 받는 주소: 모바일 폰 앱 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit.apk
+    PC판 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit-pc.zip
+    웹 https://ds4eqm-lgtm.github.io/photo-video-edit/
+[Ver0.64에서 바뀐 점] (2026-12-11 대표님 지시: 날짜 칸 등 모든 칸 확인)
+  - 모든 칸(자막·제목·날짜·숫자·메모·관리자 칸)에서 한글 입력기의 넓은 글자(전각, Shift+Space) 상태로 쳐도 ２０２６ 처럼 띄엄띄엄 들어가지 않고 보통 글자 2026 으로 들어갑니다.
+  - 한글 입력기나 모바일 폰 자판이 글자를 만드는 중에는 칸을 고쳐 쓰지 않아 숫자·글자가 두 번 들어가지 않습니다.
+  - 시험: 화면의 글 칸을 보통 자판·넓은 글자·모바일 폰 자판·한글 뒤 숫자로 세 번씩 쳐서 모두 보통 글자 한 번씩 들어감. 관리자 비밀번호 보통·넓은 글자·예전 비밀번호 열림, 틀린 것 막힘. 앱판 같은 서명키.
   - 예전 판에서 바뀌는 방법: 모바일 폰 앱·PC 바로가기 모두 묻지 않고 저절로 새 판으로 바뀝니다. 만든 영상·설정은 그대로입니다.
   - 바로 받는 주소: 모바일 폰 앱 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit.apk
     PC판 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit-pc.zip
