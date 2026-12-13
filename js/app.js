@@ -675,11 +675,15 @@ let pendingUpd = null, updAt = 0;
 function verNum(v) { const p = String(v).split('.'); return (parseInt(p[0], 10) || 0) * 1000 + (parseInt(p[1], 10) || 0); }
 function checkUpd(force) { if (!force && Date.now() - updAt < 10 * 60000) return; updAt = Date.now();
   fetch((LIVE ? location.origin + location.pathname.replace(/[^\/]*$/, '') : OFFICIAL) + 'version.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-    if (!j || !j.ver || verNum(j.ver) <= verNum(VER)) return; if (ctl || busyTyping()) { pendingUpd = j.ver; return; } doUpdate(j.ver); }).catch(() => { }); }
+    if (!j || !j.ver || verNum(j.ver) <= verNum(VER)) { UPDBLINK.off('bUpd'); return; }
+    /* Ver0.66: 새 판이 있으면 [⟳ 업데이트] 깜빡임 (만드는 중·적는 중이라 기다릴 때, 웹이 아닌 곳에서 저절로 못 바꿀 때 눈에 띄게) */
+    if (ctl || busyTyping()) { pendingUpd = j.ver; UPDBLINK.on('bUpd', j.ver, '지금 만드는 영상·적는 글이 끝나면 저절로 바뀝니다. 지금 바로 바꾸려면 이 단추를 누르세요.'); return; }
+    if (!LIVE && !APP) { UPDBLINK.on('bUpd', j.ver, '이 화면은 저절로 바꿀 수 없는 곳에서 열렸습니다. 이 단추를 누르면 새 판 주소로 엽니다.'); return; }
+    UPDBLINK.on('bUpd', j.ver); doUpdate(j.ver); }).catch(() => { }); }
 /* 0.63 잠금(관리자 확인) 창의 비밀번호 칸은 적는 중으로 보지 않음 → 잠금 화면에서도 저절로 업데이트 */
 const busyTyping = () => { const a = document.activeElement; if (a && a.closest && a.closest('.alk-bg')) return false; return a && /INPUT|TEXTAREA/.test(a.tagName) && a.value; };
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd && !ctl && !busyTyping()) doUpdate(pendingUpd); }, 800));
-async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) return;
+async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
   const box = $('#upd'), T = $('#updT'), B = $('#updB'), Sx = $('#updS'); box.style.display = 'flex';
   const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/render.js', 'js/app.js', 'js/ex.js', 'manifest.json'];
   try { for (let i = 0; i < files.length; i++) { T.textContent = '① 새 판(Ver' + v + ') 받는 중 ' + Math.round(i / files.length * 100) + '%'; B.style.width = (i / files.length * 100) + '%'; await fetch(files[i] + (files[i].indexOf('js/') === 0 ? '?v=' + v.replace('.', '') : ''), { cache: 'reload' }).catch(() => { }); } } catch (e) { }
@@ -701,6 +705,7 @@ $('#bUpd').onclick = async () => { const b = $('#bUpd'); if (b.disabled) return;
       else toast('앱판 껍데기는 예전 판(Ver' + shellV + ')이라 다음에 앱을 켤 때 저절로 새 판으로 바뀝니다. 화면은 지금 새 판으로 바꿉니다.', 9000); }
     if (webNew) { if (ctl) { pendingUpd = j.ver; toast('새 판 Ver' + j.ver + '이 있습니다. 지금 만드는 영상이 날아가지 않게, 다 만들면 바로 설치합니다.', 9000); }
       else { idle(); doUpdate(j.ver); return; } }
+    if (webNew) UPDBLINK.on('bUpd', j.ver); else UPDBLINK.off('bUpd');
     if (!webNew && !shellNew) { job('새 판 확인', '최신판입니다', 100); toast('✔ 지금 쓰는 Ver' + VER + '이 최신판입니다.', 6000); setTimeout(() => { if (JOB.name === '새 판 확인') idle(); }, 3000); }
     else if (!webNew && JOB.name === '새 판 확인') idle();
   } catch (e) { if (JOB.name === '새 판 확인') idle(); toast('새 판을 확인하지 못했습니다. 인터넷이 연결되어 있는지 확인해 주세요.', 7000); }
