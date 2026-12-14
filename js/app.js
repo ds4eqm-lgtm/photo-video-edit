@@ -966,7 +966,9 @@ $('#bClose').onclick = () => {
 };
 
 /* 앱판이 예전 판이면 맨 위에 [앱 새 판 받기] (말로 넣기·앱 닫기는 새 앱판에 들어 있음) */
-(function () { try { if (!APP || !APP.ver) return; const av = APP.ver(); if (verNum(av) >= verNum(VER)) return;
+/* Ver0.67: 앱 껍데기 번호가 화면 번호보다 낮다는 까닭만으로 띄우지 않는다 (웹만 바뀐 판은 껍데기 번호가 그대로라서
+   "예전 판" 안내가 잘못 떴음). 말로 넣기·앱 닫기가 정말 없는 아주 예전 껍데기일 때만 띄운다. */
+(function () { try { if (!APP || !APP.ver) return; const av = APP.ver(); if (APP.listen && APP.exit) return; if (verNum(av) >= verNum(VER)) return;
   const d = document.createElement('div'); d.id = 'oldApp'; d.style.cssText = 'background:#fff4e0;border-bottom:2px solid #f2a900;padding:10px 14px;font-size:15px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
   d.innerHTML = '<span>이 앱판은 예전 판(Ver' + esc(av) + ')이라 🎤 말로 넣기·앱 닫기가 안 됩니다. 한 번만 새 앱판을 받아 설치해 주세요 (덮어 설치, 기록 그대로).</span><button class="btn blue" id="oldGo">앱 새 판 받기</button>';
   $('header.top').after(d); $('#oldGo').onclick = () => { try { APP.openUrl(OFFICIAL + 'download/photo-video-edit.apk?v=' + VER); } catch (e) { location.href = OFFICIAL + 'download/photo-video-edit.apk'; } };
