@@ -686,14 +686,14 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd &&
 async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
   const box = $('#upd'), T = $('#updT'), B = $('#updB'), Sx = $('#updS'); box.style.display = 'flex';
   const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/render.js', 'js/app.js', 'js/ex.js', 'manifest.json'];
-  try { for (let i = 0; i < files.length; i++) { T.textContent = '① 새 판(Ver' + v + ') 받는 중 ' + Math.round(i / files.length * 100) + '%'; B.style.width = (i / files.length * 100) + '%'; await fetch(files[i] + (files[i].indexOf('js/') === 0 ? '?v=' + v.replace('.', '') : ''), { cache: 'reload' }).catch(() => { }); } } catch (e) { }
+  try { for (let i = 0; i < files.length; i++) { T.textContent = '① 새 판(Ver ' + v + ') 받는 중 ' + Math.round(i / files.length * 100) + '%'; B.style.width = (i / files.length * 100) + '%'; await fetch(files[i] + (files[i].indexOf('js/') === 0 ? '?v=' + v.replace('.', '') : ''), { cache: 'reload' }).catch(() => { }); } } catch (e) { }
   T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 0%'; B.style.width = '0%';
   for (let p = 0; p <= 100; p += 20) { T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 ' + p + '%'; B.style.width = p + '%'; await new Promise(r => setTimeout(r, 120)); }
   Sx.textContent = '고른 설정·이름은 그대로 남습니다.'; lsS('updDone', v);
   try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); } catch (e) { }
   try{window.ADMLOCK&&ADMLOCK.updPass&&ADMLOCK.updPass()}catch(e){} /* 2026-12-11 업데이트 통행증 */
   location.replace(location.pathname + '?u=' + v.replace('.', '') + location.hash); }
-(function afterUpd() { const d = lsG('updDone'); if (d && d === VER) { lsS('updDone', ''); setTimeout(() => toast('② 설치 100% ✔ 새 판 Ver' + VER + '으로 바뀌었습니다'), 600); }
+(function afterUpd() { const d = lsG('updDone'); if (d && d === VER) { lsS('updDone', ''); setTimeout(() => toast('② 설치 100% ✔ 새 판 Ver ' + VER + '으로 바뀌었습니다'), 600); }
   if (/[?&]u=/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } })();
 /* Ver0.50 (지시 50): 맨 위 [⟳ 업데이트] = 지금 바로 새 판 확인 → ① 받기 N% → ② 설치 N%, 없으면 "최신판입니다".
    앱판은 앱 껍데기도 함께 확인한다 (0.50 이상 껍데기는 바로 받아 설치, 예전 껍데기는 다음에 켤 때 저절로) */
@@ -701,12 +701,12 @@ $('#bUpd').onclick = async () => { const b = $('#bUpd'); if (b.disabled) return;
   try { const r = await fetch((LIVE ? location.origin + location.pathname.replace(/[^\/]*$/, '') : OFFICIAL) + 'version.json?ts=' + Date.now(), { cache: 'no-store' }), j = r.ok ? await r.json() : null;
     if (!j || !j.ver) throw new Error('version');
     const webNew = verNum(j.ver) > verNum(VER), shellV = APP && APP.ver ? String(APP.ver()) : '', shellNew = !!shellV && verNum(j.ver) > verNum(shellV);
-    if (shellNew) { if (APP.updateNow) { try{window.ADMLOCK&&ADMLOCK.updPass&&ADMLOCK.updPass()}catch(e){} APP.updateNow(); toast('앱판 새 판 Ver' + j.ver + '을 지금 받습니다. 위에 ① 받기 N% → ② 설치 N%가 보입니다.', 8000); }
-      else toast('앱판 껍데기는 예전 판(Ver' + shellV + ')이라 다음에 앱을 켤 때 저절로 새 판으로 바뀝니다. 화면은 지금 새 판으로 바꿉니다.', 9000); }
-    if (webNew) { if (ctl) { pendingUpd = j.ver; toast('새 판 Ver' + j.ver + '이 있습니다. 지금 만드는 영상이 날아가지 않게, 다 만들면 바로 설치합니다.', 9000); }
+    if (shellNew) { if (APP.updateNow) { try{window.ADMLOCK&&ADMLOCK.updPass&&ADMLOCK.updPass()}catch(e){} APP.updateNow(); toast('앱판 새 판 Ver ' + j.ver + '을 지금 받습니다. 위에 ① 받기 N% → ② 설치 N%가 보입니다.', 8000); }
+      else toast('앱판 껍데기는 예전 판(Ver ' + shellV + ')이라 다음에 앱을 켤 때 저절로 새 판으로 바뀝니다. 화면은 지금 새 판으로 바꿉니다.', 9000); }
+    if (webNew) { if (ctl) { pendingUpd = j.ver; toast('새 판 Ver ' + j.ver + '이 있습니다. 지금 만드는 영상이 날아가지 않게, 다 만들면 바로 설치합니다.', 9000); }
       else { idle(); doUpdate(j.ver); return; } }
     if (webNew) UPDBLINK.on('bUpd', j.ver); else UPDBLINK.off('bUpd');
-    if (!webNew && !shellNew) { job('새 판 확인', '최신판입니다', 100); toast('✔ 지금 쓰는 Ver' + VER + '이 최신판입니다.', 6000); setTimeout(() => { if (JOB.name === '새 판 확인') idle(); }, 3000); }
+    if (!webNew && !shellNew) { job('새 판 확인', '최신판입니다', 100); toast('✔ 지금 쓰는 Ver ' + VER + '이 최신판입니다.', 6000); setTimeout(() => { if (JOB.name === '새 판 확인') idle(); }, 3000); }
     else if (!webNew && JOB.name === '새 판 확인') idle();
   } catch (e) { if (JOB.name === '새 판 확인') idle(); toast('새 판을 확인하지 못했습니다. 인터넷이 연결되어 있는지 확인해 주세요.', 7000); }
   finally { b.disabled = false; b.textContent = '⟳ 업데이트'; } };
@@ -731,8 +731,8 @@ window.pveAppUpd = (stage, pct) => { const blocked = /unknown source|출처를 �
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && allowAsked && $('#allowBar')) toast('허락을 켜셨다면 [앱 다시 켜기]를 눌러 주세요. 다시 켜면 저절로 새 판을 설치합니다.', 10000); });
 
 /* ---------- 시작 ---------- */
-$('#ver').textContent = 'Ver' + VER;
-$('#foot').textContent = APPNAME + ' Ver' + VER + (APP ? ' · 앱판' : STANDALONE ? ' · 설치판' : '') + ' · 음악은 모두 프로그램이 직접 만든 소리입니다';
+$('#ver').textContent = 'Ver ' + VER;
+$('#foot').textContent = APPNAME + ' Ver ' + VER + (APP ? ' · 앱판' : STANDALONE ? ' · 설치판' : '') + ' · 음악은 모두 프로그램이 직접 만든 소리입니다';
 if (APP) { $('#bApk').classList.add('hide'); }
 applyLabels(); showTab(); drawJob();
 const fixTop = () => { $('#job').style.top = $('.top').offsetHeight + 'px'; }; fixTop(); addEventListener('resize', fixTop); setTimeout(fixTop, 1500);
@@ -970,6 +970,6 @@ $('#bClose').onclick = () => {
    "예전 판" 안내가 잘못 떴음). 말로 넣기·앱 닫기가 정말 없는 아주 예전 껍데기일 때만 띄운다. */
 (function () { try { if (!APP || !APP.ver) return; const av = APP.ver(); if (APP.listen && APP.exit) return; if (verNum(av) >= verNum(VER)) return;
   const d = document.createElement('div'); d.id = 'oldApp'; d.style.cssText = 'background:#fff4e0;border-bottom:2px solid #f2a900;padding:10px 14px;font-size:15px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
-  d.innerHTML = '<span>이 앱판은 예전 판(Ver' + esc(av) + ')이라 🎤 말로 넣기·앱 닫기가 안 됩니다. 한 번만 새 앱판을 받아 설치해 주세요 (덮어 설치, 기록 그대로).</span><button class="btn blue" id="oldGo">앱 새 판 받기</button>';
+  d.innerHTML = '<span>이 앱판은 예전 판(Ver ' + esc(av) + ')이라 🎤 말로 넣기·앱 닫기가 안 됩니다. 한 번만 새 앱판을 받아 설치해 주세요 (덮어 설치, 기록 그대로).</span><button class="btn blue" id="oldGo">앱 새 판 받기</button>';
   $('header.top').after(d); $('#oldGo').onclick = () => { try { APP.openUrl(OFFICIAL + 'download/photo-video-edit.apk?v=' + VER); } catch (e) { location.href = OFFICIAL + 'download/photo-video-edit.apk'; } };
 } catch (e) { } })();
