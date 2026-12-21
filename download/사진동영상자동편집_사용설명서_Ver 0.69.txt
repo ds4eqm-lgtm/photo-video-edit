@@ -1,5 +1,5 @@
-﻿사진·동영상 자동 편집 사용설명서 Ver 0.68
-(앱판·PC판·웹 주소 모두 같은 번호 Ver 0.68)
+﻿사진·동영상 자동 편집 사용설명서 Ver 0.69
+(앱판·PC판·웹 주소 모두 같은 번호 Ver 0.69)
 
 ■ 무엇을 하는 프로그램인가요
 모바일 폰 갤러리에서 동영상이나 사진을 고르면, 음악·문구·영화 같은 색감을 넣어 자동으로 편집해 줍니다.
@@ -419,6 +419,15 @@
   - 화면 왼쪽 위 판 이름, 새 판 알림·받기 %·설치 % 글, 업데이트 단추 설명, 이 사용설명서, 내려받는 파일 이름에 모두 같게 씁니다.
   - 예전 판에서 바뀌는 방법: 켜 둔 화면·앱이 묻지 않고 저절로 새 판으로 바뀝니다. 기록은 그대로입니다.
   - 모바일 폰 앱 본체(껍데기)도 Ver 0.68로 함께 올렸습니다(PC판·웹과 같은 번호).
+  - 바로 받는 주소: 모바일 폰 앱 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit.apk
+    PC판 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit-pc.zip
+    웹 https://ds4eqm-lgtm.github.io/photo-video-edit/
+
+[Ver 0.69에서 바뀐 점] (2026-12-22 대표님 지시, 모든 프로그램)
+  - 업데이트해도 관리자 비밀번호를 다시 묻지 않습니다. 열려 있는 동안 5초마다 "열려 있음"을 기록해 두고, 새 판으로 다시 켜지면(판 번호가 올라갔고 비밀번호가 같고 10분 안) 예전처럼 바로 들어갑니다. 같은 판으로 그냥 껐다 켜면 예전처럼 묻습니다.
+  - 지문(PC는 Windows Hello)은 한 번 켜 두면 업데이트나 비밀번호 바뀜과 상관없이 그대로 씁니다. 비밀번호를 먼저 치고 지문을 다시 켤 일이 없습니다.
+  - 시험: 화면 오류 없음, 비밀번호 기록이 달라도 지문 그대로, 끈 지문은 꺼짐, 공통 잠금 시험 10가지 통과. 앱 서명키 같음.
+  - 예전 판에서 바뀌는 방법: 켜 둔 화면·앱이 묻지 않고 저절로 새 판으로 바뀝니다. 모바일 폰 앱 본체(껍데기)도 Ver 0.69로 함께 올렸습니다.
   - 바로 받는 주소: 모바일 폰 앱 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit.apk
     PC판 https://github.com/ds4eqm-lgtm/photo-video-edit/raw/main/download/photo-video-edit-pc.zip
     웹 https://ds4eqm-lgtm.github.io/photo-video-edit/
