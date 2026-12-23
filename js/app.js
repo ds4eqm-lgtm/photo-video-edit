@@ -509,7 +509,8 @@ function dl(blob, name) { const a = document.createElement('a'); a.href = URL.cr
 async function appSave(f) { const id = APP.saveBegin(f.name, f.blob.type || 'application/octet-stream'); if (!id) throw new Error('저장 시작 실패');
   const CH = 768 * 1024; for (let o = 0; o < f.blob.size; o += CH) { const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(f.blob.slice(o, o + CH)); }); APP.saveChunk(id, b64); job(null, '저장: ' + f.name + ' ' + Math.round(o / f.blob.size * 100) + '%', null); }
   const uri = APP.saveEnd(id); if (!uri) throw new Error('저장 실패'); f.uri = uri; return uri; }
-async function saveAll(r, quiet) { const fs = allFiles(r); if (!fs.length) return false;
+async function saveAll(r, quiet) { const ok = await saveAll0(r, quiet); if (ok) r.saved = true; return ok; }
+async function saveAll0(r, quiet) { const fs = allFiles(r); if (!fs.length) return false;
   if (APP) { job('모바일 폰 갤러리에 저장', '0 / ' + fs.length, 0); try { for (let i = 0; i < fs.length; i++) { if (!fs[i].uri) await appSave(fs[i]); job(null, (i + 1) + ' / ' + fs.length, (i + 1) / fs.length * 100); } } finally { idle(); }
     if (!quiet) toast('갤러리에 저장했습니다 (동영상: Movies/자동편집, 사진: Pictures/자동편집). 원본은 그대로입니다.', 8000); return true; }
   if (IOS && navigator.canShare) { const files = fs.map(f => new File([f.blob], f.name, { type: f.blob.type })); if (navigator.canShare({ files })) { try { await navigator.share({ files }); return true; } catch (e) { if (e.name === 'AbortError') return false; } } }
@@ -957,8 +958,19 @@ $('#bReco').onclick = async () => {
 };
 
 /* ===== 앱 닫기 (Ver0.16, 지시 16) ===== */
+/* Ver 0.70 (2026-12-24 대표님 지시, 모든 프로그램): 만든 결과를 저장하지 않고 닫으려 하면 "⚠ 저장하지 않고 닫으려고 합니다" (공통 SAVEWARN) */
+function unsavedRes() { return Object.keys(RESULT).filter(k => RESULT[k] && !RESULT[k].saved).map(k => RESULT[k]); }
+function unsavedNames() { return unsavedRes().map(r => '만든 결과 ' + allFiles(r).length + '개 파일 (' + allFiles(r).map(f => f.name).slice(0, 2).join(', ') + (allFiles(r).length > 2 ? ' …' : '') + ') 아직 모바일 폰·PC에 저장 안 함'); }
+async function saveUnsaved() { for (const r of unsavedRes()) { if (!(await saveAll(r))) return false; } return true; }
+function doExit() {
+  try { beat(true); } catch (e) { }
+  if (APP && APP.exit) { APP.exit(); return; }
+  try { window.close(); } catch (e) { }
+}
+if (window.SAVEWARN) { SAVEWARN.extra = unsavedNames; SAVEWARN.extraSave = () => saveUnsaved().then(ok => { if (ok) setTimeout(doExit, 1500); }); SAVEWARN.exitFn = doExit; }
 $('#bClose').onclick = () => {
   if (ctl && !ctl.done) { toast('지금 만드는 중입니다. [■ 그만 만들기]를 누른 뒤 닫아 주세요. 원본은 그대로입니다.'); return; }
+  if (window.SAVEWARN && unsavedRes().length) { SAVEWARN.list(unsavedNames(), () => saveUnsaved().then(ok => { if (ok) setTimeout(doExit, 1500); }), doExit); return; }
   try { beat(true); } catch (e) { }
   if (APP && APP.exit) { APP.exit(); return; }
   try { window.close(); } catch (e) { }
