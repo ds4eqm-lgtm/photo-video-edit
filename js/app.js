@@ -130,15 +130,44 @@ function longNote(it) { const d = it.dur || 0, big = Math.max(it.sw || 0, it.sh 
   const what = (big ? '4K ' : '') + (long ? mm + '분 ' : '') + '영상' + (mb ? ' (' + (mb >= 1024 ? (mb / 1024).toFixed(1) + 'GB' : Math.round(mb) + 'MB') + ')' : '');
   if (pc) toast(what + '입니다. PC에서는 원본을 통째로 올리지 않고 필요한 곳만 읽어서, 장면 ' + Math.min(720, Math.round(d * 2)) + '곳을 살펴 좋은 곳을 고릅니다. 완성 길이는 ④에서 3·5·10분까지, 화질은 4K까지 고를 수 있습니다. 만드는 데는 완성 길이만큼 시간이 걸립니다.', 14000);
   else toast(what + '입니다. 모바일 폰에서도 되지만 느리고 전지를 많이 씁니다. 긴 4K 영상은 PC판(바탕화면 바로가기)에서 하시면 훨씬 편합니다. 원본은 그대로입니다.', 14000); }
-async function addFiles(files, tab) {
-  const list = ITEMS[tab], name0 = '고른 ' + (tab === 'video' ? '동영상' : '사진') + ' 불러오기';
+/* ===== Ver 0.74 (2026-12-26 대표님 지시): 업데이트되거나 앱을 닫았다 켜도 골라 둔 사진·동영상·순서·장면 문구·슬로우·설정이 그대로 남고,
+   만들던 것은 저절로 다시 만든다. 고른 파일의 '복사본'을 이 기기 안(IndexedDB)에만 보관한다. 원본은 읽기만 하고 절대 바꾸지 않는다.
+   저장 공간: 이 앱이 쓸 수 있는 몫의 80%를 넘기면 그 파일은 보관하지 않고(목록에는 남음) 알려 준다. 목록에서 ✕로 빼면 복사본도 지운다. */
+const KEEP = (function () {
+  const DBN = 'pve-keep', ST = 'files', MT = 'meta'; let dbp = null, timer = 0, ready = false, warned = false;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains(ST)) d.createObjectStore(ST); if (!d.objectStoreNames.contains(MT)) d.createObjectStore(MT); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+  const tx = (st, mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction(st, mode), o = t.objectStore(st); let out; const q = fn(o); if (q) q.onsuccess = () => out = q.result; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error); }));
+  const metaOf = it => ({ id: it.id, cap: it.cap || '', slow: !!it.slow, slowAt: it.slowAt, sample: !!it.sample, sc: it.sc || null, still: it.still || null, name: it.name });
+  async function put(it, tab) { try {
+      const f = it.file; if (!f) return; let est = null; try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) { }
+      if (est && est.quota && (est.usage || 0) + f.size > est.quota * .8) { it.noKeep = 1; if (!warned) { warned = true; toast('모바일 폰(PC) 저장 공간이 모자라 "' + it.name + '" 등 일부는 보관하지 못했습니다. 앱을 닫았다 켜면 그것만 다시 골라 주세요. 원본은 그대로입니다.', 12000); } return; }
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+      await tx(ST, 'readwrite', o => o.put({ tab, blob: f, name: f.name, type: f.type, lm: f.lastModified || 0 }, it.id)); it.kept = 1; sync(); } catch (e) { it.noKeep = 1; } }
+  function sync() { if (!ready) return; clearTimeout(timer); timer = setTimeout(async () => { try {
+      const m = { at: Date.now(), video: ITEMS.video.filter(x => x.kept).map(metaOf), photo: ITEMS.photo.filter(x => x.kept).map(metaOf) };
+      await tx(MT, 'readwrite', o => o.put(m, 'list'));
+      const keep = new Set([...m.video, ...m.photo].map(x => x.id)); const keys = await tx(ST, 'readonly', o => o.getAllKeys());
+      const gone = (keys || []).filter(k => !keep.has(k)); if (gone.length) await tx(ST, 'readwrite', o => { gone.forEach(k => o.delete(k)); return null; });
+    } catch (e) { } }, 400); }
+  async function restore() { try {
+      const m = await tx(MT, 'readonly', o => o.get('list')); if (!m) return 0; let n = 0;
+      for (const tab of ['video', 'photo']) { const L = m[tab] || []; if (!L.length) continue; const files = [], metas = [];
+        for (const x of L) { const r = await tx(ST, 'readonly', o => o.get(x.id)); if (r && r.blob) { files.push(new File([r.blob], r.name || x.name || 'file', { type: r.type || r.blob.type, lastModified: r.lm || Date.now() })); metas.push(x); } }
+        if (files.length) { await addFiles(files, tab, metas); n += files.length; } }
+      return n; } catch (e) { console.error(e); return 0; } finally { ready = true; sync(); } }
+  return { put, sync, restore, get ready() { return ready; } };
+})();
+async function addFiles(files, tab, metas) {
+  const list = ITEMS[tab], name0 = metas ? '지난번에 골라 둔 ' + (tab === 'video' ? '동영상' : '사진') + ' 다시 불러오기' : '고른 ' + (tab === 'video' ? '동영상' : '사진') + ' 불러오기';
   const wasBusy = !!ctl; if (!wasBusy) job(name0, '0 / ' + files.length, 0);
   let n = 0, bad = 0;
   for (const f of files) {
     const it = { id: Math.random().toString(36).slice(2), kind: tab === 'video' ? 'video' : 'image', file: f, name: f.name, url: URL.createObjectURL(f), cap: '', slow: false, slowAt: 50 };
+    const M = metas && metas[n]; if (M) { it.id = M.id; it.cap = M.cap || ''; it.slow = !!M.slow; it.slowAt = M.slowAt == null ? 50 : M.slowAt; if (M.sample) it.sample = true; if (M.sc) { it.sc = M.sc; it.still = M.still; } it.kept = 1; }
     try { if (it.kind === 'video') { await loadVideo(it); list.push(it); if (tab === TAB) drawItems();
-        longNote(it); await scanVideo(it, (p, eta) => { if (!wasBusy) job(name0, (n + 1) + ' / ' + files.length + ' · 좋은 장면 찾는 중 ' + Math.round(p * 100) + '%' + (eta || ''), (n + p) / files.length * 100); }); }
-      else { await loadImage(it); photoScore(it); list.push(it); } }
+        if (!it.sc) longNote(it); if (!it.sc) await scanVideo(it, (p, eta) => { if (!wasBusy) job(name0, (n + 1) + ' / ' + files.length + ' · 좋은 장면 찾는 중 ' + Math.round(p * 100) + '%' + (eta || ''), (n + p) / files.length * 100); }); }
+      else { await loadImage(it); photoScore(it); list.push(it); }
+      if (!it.kept) KEEP.put(it, tab); }
     catch (x) { bad++; URL.revokeObjectURL(it.url); }
     n++; if (!wasBusy) job(name0, n + ' / ' + files.length, n / files.length * 100);
     if (tab === TAB) drawItems();
@@ -257,6 +286,7 @@ function bigView(i) { const list = ITEMS[TAB]; if (!list.length) return; let k =
   show(); }
 function fmtT(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function drawItems() {
+  KEEP.sync();
   const list = ITEMS[TAB], box = $('#items'), AIP = (TAB === 'video' ? S.video.slowMode === 'ai' : S.photo.kb === 'ai') && list.length ? aiPlan(TAB) : null; setTimeout(() => { aiNote(); try { capAtSync(); stillNote(); } catch (x) { } }, 0);
   box.innerHTML = list.map((it, i) => '<div class="it" data-id="' + it.id + '"><img src="' + it.thumb + '" alt="" data-a="v" title="눌러서 크게 보기"><span class="no">' + (i + 1) + '</span>' + (it.kind === 'video' ? '<span class="du">' + fmtT(it.dur) + '</span>' : '') +
     '<div class="b"><button data-a="l" title="앞으로">◀</button><button data-a="r" title="뒤로">▶</button><button data-a="x" title="목록에서 빼기">✕</button></div>' +
@@ -269,10 +299,10 @@ function drawItems() {
       if (a === 'l') b.onclick = () => { if (i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; drawItems(); preview(); } };
       if (a === 'r') b.onclick = () => { if (i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; drawItems(); preview(); } };
       if (a === 'x') b.onclick = () => { list.splice(i, 1); drawItems(); preview(); toast('목록에서만 뺐습니다. 갤러리의 원본은 그대로입니다.'); };
-      if (a === 'c') b.oninput = () => { it.cap = b.value; };
+      if (a === 'c') b.oninput = () => { it.cap = b.value; KEEP.sync(); };
       if (a === 'v') b.onclick = () => bigView(i);
       if (a === 's') b.onchange = () => { it.slow = b.checked; if (b.checked) setTimeout(() => slowSnap(it), 50); if (b.checked && S.video.slowMode === 'off') { S.video.slowMode = 'pick'; $('#slowMode').value = 'pick'; saveSet(); toast('슬로우를 "내가 고른 영상만"으로 바꿨습니다'); } drawItems(); };
-      if (a === 'p') { b.oninput = () => { it.slowAt = +b.value; const e = el.querySelector('.slpos'); if (e) e.textContent = slowPosText(it); }; b.onchange = () => { it.slowAt = +b.value; const e = el.querySelector('.slpos'); if (e) e.textContent = slowPosText(it); slowSnap(it); }; } }); });
+      if (a === 'p') { b.oninput = () => { it.slowAt = +b.value; KEEP.sync(); const e = el.querySelector('.slpos'); if (e) e.textContent = slowPosText(it); }; b.onchange = () => { it.slowAt = +b.value; const e = el.querySelector('.slpos'); if (e) e.textContent = slowPosText(it); slowSnap(it); }; } }); });
 }
 
 /* ---------- 미리 보기 ---------- */
@@ -358,10 +388,15 @@ function beatSnap(segs, T, VS, clipDur) {
     if (need > d) { nd = Math.max(u, Math.floor(d / sg.rate / u) * u); if (nd * sg.rate > d) nd = d / sg.rate; }
     sg.src = nd * sg.rate; if (sg.start + sg.src > d) sg.start = Math.max(0, d - sg.src); sg.dur = nd; sg.beat = true; t += nd; });
 }
+/* Ver 0.74: 사진 편집에서 "음악 박자에 맞추기"가 켜져 있으면, 사진 초는 그대로 두고 음악 빠르기를 사진 초에 딱 맞춘다
+   (예: 1초 → 1분에 60 또는 120박, 원래 빠르기와 가장 가까운 것). 사진이 넘어가는 순간이 박자와 맞는다 */
+function photoStyle(st, T, tab) { if (tab !== 'photo' || T.beat !== '1') return st; const per = +T.per || 3, bpm = st[1]; let best = bpm, bd = 1e9;
+  for (let k = 1; k <= 16; k++) { const b = 60 * k / per; if (b < 50 || b > 180) continue; if (Math.abs(b - bpm) < bd) { bd = Math.abs(b - bpm); best = b; } }
+  const o = st.slice(); o[1] = best; return o; }
 function planPhotos(items, T, W, H) {
-  const VS = VSTYLES[+T.vs][1], per = (T.beat === '1' && +T.mvol > 0) ? Math.max(beatUnit(T, VS), Math.round(+T.per / beatUnit(T, VS)) * beatUnit(T, VS)) : +T.per, amp = T.kb === 'none' ? 0 : T.kb === 'vslow' ? .03 : T.kb === 'slow' ? .06 : T.kb === 'ai' ? .1 : .12;
+  const VS = VSTYLES[+T.vs][1], per = +T.per || 3, /* Ver 0.74: 고른 초를 그대로 지킨다 (1초면 1초). 박자는 음악 빠르기를 사진 초에 맞춰 맞춘다(photoBpm) */ amp = T.kb === 'none' ? 0 : T.kb === 'vslow' ? .03 : T.kb === 'slow' ? .06 : T.kb === 'ai' ? .1 : .12;
   let hero = {}; if (T.kb === 'ai') { const ss = items.map(it => it.ps ? it.ps.s : 0), srt = ss.slice().sort((a, b) => b - a), k = Math.max(1, Math.round(items.length * .3)); if (items.some(it => it.ps)) items.forEach((it, i) => { if (ss[i] >= srt[k - 1]) hero[i] = 1; }); }
-  const segs = items.map((it, i) => { const h = hero[i], a = h ? .035 : amp, dd = h ? per * 1.6 : per; return { kind: 'image', el: it.el, sw: it.sw, sh: it.sh, start: 0, src: dd, rate: 1, dur: dd, clip: i, hero: !!h,
+  const segs = items.map((it, i) => { const h = hero[i], a = h ? .035 : amp, dd = h && per >= 3 ? per * 1.6 : per; /* 1~2초처럼 빠르게 고르면 좋은 사진도 고른 초 그대로 */ return { kind: 'image', el: it.el, sw: it.sw, sh: it.sh, start: 0, src: dd, rate: 1, dur: dd, clip: i, hero: !!h,
     kb: { z0: i % 2 ? 1 + a : 1, z1: i % 2 ? 1 : 1 + a, px: a ? (i % 3 - 1) * .6 : 0, py: a ? ((i + 1) % 3 - 1) * .4 : 0 } }; });
   return finishPlan(segs, VS, W, H, T);
 }
@@ -451,7 +486,7 @@ async function loadFonts(capSt) { if (!document.fonts) return; const fams = new 
 
 async function runJob(j) {
   const { tab, list, T } = j, label = j.label; ctl = { paused: false, stop: false, done: false }; drawJob();
-  try { localStorage.setItem('pveRun', JSON.stringify({ label, at: Date.now(), n: list.length })); } catch (e) { }
+  try { localStorage.setItem('pveRun', JSON.stringify({ label: label.replace(/ \(.*\)$/, ''), tab, T, at: Date.now(), n: list.length, ids: list.map(x => x.id), tries: j.tries || 0 })); } catch (e) { }
   JOB.name = label; await keepAwake(true);
   const stamp = new Date(), ymd = stamp.getFullYear() + String(stamp.getMonth() + 1).padStart(2, '0') + String(stamp.getDate()).padStart(2, '0') + '_' + String(stamp.getHours()).padStart(2, '0') + String(stamp.getMinutes()).padStart(2, '0');
   const base = (SHARED.shop.trim() || '자동편집').replace(/[\\/:*?"<>|]/g, '') + '_' + ymd, Q = QUALITY.find(q => q.id === T.q) || QUALITY[0];
@@ -482,7 +517,7 @@ async function runJob(j) {
         const mlab = '음악 만들기 (' + MUSIC[+T.mu][0] + ' 풍에서 지난번과 다른 곡을 무작위로, 저작권 걱정 없음)', mp = wantPhotos ? 5 : 3;
         job(label, mlab + ' 0%', p0); const L = Math.min(plan.total, 240); T.seed = newSeed(S[tab].seed); S[tab].seed = T.seed; saveSet();
         let fin = false; const mt0 = Date.now();
-        const work = makeMusicFast(MUSIC[+T.mu], L, T.seed || 1, 44100, { onProg: f => { if (!fin) job(label, mlab + ' ' + Math.round(f * 100) + '%', p0 + f * mp); } }).catch(e => { console.error(e); return null; });
+        const work = makeMusicFast(photoStyle(MUSIC[+T.mu], T, tab), L, T.seed || 1, 44100, { onProg: f => { if (!fin) job(label, mlab + ' ' + Math.round(f * 100) + '%', p0 + f * mp); } }).catch(e => { console.error(e); return null; });
         const guard = new Promise(r => { const iv = setInterval(() => { if (fin) { clearInterval(iv); return; } if (ctl.stop) { clearInterval(iv); r('stop'); } else if (Date.now() - mt0 > 60000) { clearInterval(iv); r('slow'); } }, 200); });
         const got = await Promise.race([work, guard]); fin = true;
         if (got && got.buf) { musicBuf = got.buf; musicLoop = got.loop; job(label, mlab + ' 100%', p0 + mp); }
@@ -518,11 +553,20 @@ async function runJob(j) {
   if (queue.length) { const nx = queue.shift(); setTimeout(() => runJob(nx), 300); }
   else if (pendingUpd) setTimeout(() => doUpdate(pendingUpd), 1500);
 }
-/* Ver 0.72: 지난번 만들기가 끝나지 않고 앱이 꺼졌으면, 진짜 까닭(앱판이 안드로이드에게 물어본 것)을 알려 준다 */
-(function () { try { const r = JSON.parse(localStorage.getItem('pveRun') || 'null'); if (!r) return; localStorage.removeItem('pveRun');
+/* Ver 0.74: 켤 때 지난번에 골라 둔 사진·동영상을 다시 불러오고, 만들던 것이 끝나기 전에 앱이 꺼졌으면(업데이트·메모리 모자람·밀어서 닫음 등)
+   진짜 까닭과 시각을 보여 주고 같은 설정으로 저절로 처음부터 다시 만든다 (같은 것이 두 번 연달아 끊기면 더 하지 않고 알려 준다) */
+setTimeout(async () => { let r = null; try { r = JSON.parse(localStorage.getItem('pveRun') || 'null'); } catch (e) { }
+  const n = await KEEP.restore(); if (n) { try { showTab(); } catch (e) { } toast('지난번에 골라 두신 사진·동영상 ' + n + '개를 그대로 다시 불러왔습니다. (원본은 그대로)', 8000); }
+  if (!r) return; localStorage.removeItem('pveRun');
   let why = ''; try { why = window.PVEApp && PVEApp.lastExit ? PVEApp.lastExit() : ''; } catch (e) { }
   const d = new Date(r.at), hm = d.getMonth() + 1 + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초';
-  setTimeout(() => toast('지난번 ' + hm + '에 시작한 "' + r.label + '"이 끝나기 전에 앱이 꺼졌습니다' + (why ? ' (까닭: ' + why + ')' : '') + '. 고른 사진·동영상은 앱이 꺼지면 다시 골라야 해서 이어 만들 수 없습니다. 다시 골라 [자동으로 만들기]를 눌러 주세요. 원본은 그대로입니다.', 20000), 1500); } catch (e) { } })();
+  const list = r.tab && ITEMS[r.tab] ? ITEMS[r.tab].filter(it => !r.ids || r.ids.includes(it.id)) : [];
+  const head = '지난번 ' + hm + '에 시작한 "' + r.label + '"이 끝나기 전에 앱이 꺼졌습니다' + (why ? ' (까닭: ' + why + ')' : '') + '. ';
+  if (!list.length || !r.T) { toast(head + '골라 둔 것이 보관되지 않아 이어 만들 수 없습니다. 다시 골라 [자동으로 만들기]를 눌러 주세요. 원본은 그대로입니다.', 20000); return; }
+  if ((r.tries || 0) >= 1) { toast(head + '같은 것이 두 번 연달아 끊겨 저절로 다시 만들지 않았습니다. 골라 둔 것은 그대로 있으니 [자동으로 만들기]를 눌러 주세요.', 20000); return; }
+  toast(head + '골라 두신 ' + list.length + '개와 설정 그대로 저절로 처음부터 다시 만듭니다.', 15000);
+  const j = { tab: r.tab, list, T: Object.assign({}, S[r.tab], r.T), label: r.label + ' (이어 만들기)', tries: (r.tries || 0) + 1 };
+  if (ctl && !ctl.done) { queue.push(j); drawJob(); } else runJob(j); }, 1200);
 
 /* ---------- 결과 ---------- */
 function showResult() {
@@ -699,6 +743,10 @@ const ONLINE = {};
 function chips() { const now = Date.now(); ONLINE[MYID] = { n: SHARED.name || '나', d: devName(), t: now, me: 1 };
   const list = Object.entries(ONLINE).filter(([k, v]) => v.me || now - v.t < 150000).sort((a, b) => (b[1].me || 0) - (a[1].me || 0));
   $('#online').innerHTML = '<span style="font-size:13px;color:#cbbfb3" data-tip="지금 이 프로그램을 켜 놓은 기기만 보입니다 (2분 넘게 소식이 없으면 빠짐). 같은 분이 폰과 PC를 함께 켜면 2대로 보입니다. 설정에서 내 이름을 넣으면 이름으로 보입니다.">지금 켜 놓은 기기 ' + list.length + '대</span>' + list.map(([k, v]) => '<span class="chip"><i></i>' + esc(v.n) + ' · ' + esc(v.d) + (v.me ? ' (나)' : '') + '</span>').join(''); }
+/* Ver 0.74: 새 화면(0.74 이상)이 열린 것을 알리는 작은 신호 (판 번호·앱판 번호·만드는 중인지만, 사진·이름은 보내지 않음).
+   모든 기기가 0.74 이상 화면으로 바뀐 것을 확인한 뒤에야 앱판 새 판을 저절로 깔리게 하려고 쓴다 (예전 0.71 화면이 골라 둔 사진을 잃지 않게) */
+function seenPing() { if (BOT) return; try { fetch('https://ntfy.sh/pve-seen-74k2q9', { method: 'POST', body: JSON.stringify({ id: MYID, v: VER, sh: APP && APP.ver ? String(APP.ver()) : '', busy: !!ctl }) }).catch(() => { }); } catch (e) { } }
+setTimeout(seenPing, 5000); setInterval(seenPing, 5 * 60000);
 function beat(leave) { if (BOT) { chips(); return; } try { fetch(NTFY, { method: 'POST', body: JSON.stringify({ id: MYID, n: SHARED.name || '', d: devName(), l: leave ? 1 : 0 }), keepalive: !!leave }).catch(() => { }); } catch (e) { } chips(); }
 (function presence() { chips(); if (!('EventSource' in window)) return; let es;
   const open = () => { try { es = new EventSource(NTFY + '/sse?since=3m'); es.onmessage = ev => { try { const j = JSON.parse(ev.data), m = JSON.parse(j.message || '{}'); if (!m.id || m.id === MYID || m.b) return; if (m.l) delete ONLINE[m.id]; else ONLINE[m.id] = { n: m.n || '이름 없음', d: m.d || '', t: (j.time || Date.now() / 1000) * 1000 }; chips(); } catch (e) { } }; } catch (e) { } };
