@@ -45,6 +45,8 @@
     const drawSrc = () => { srcBox.innerHTML = SRC.map(([k, n]) => { const c = APPX.galCount(G.kind, '__src:' + k); return '<label class="' + (on.includes(k) ? 'on' : '') + '"><input type="checkbox" data-src="' + k + '"' + (on.includes(k) ? ' checked' : '') + '> ' + n + ' <small>' + c + '</small></label>'; }).join('') + (on.length ? '' : '<div class="gnone">위에서 하나 이상 체크해 주세요. 체크한 곳의 ' + noun + '만 보입니다.</div>'); };
     srcBox.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.src; if (!k) return; on = SRC.map(x => x[0]).filter(x => x === k ? e.target.checked : on.includes(x)); try { localStorage.setItem(SK, JSON.stringify(on)); } catch (er) { } G.S.bucket = '__src:' + on.join(','); G.S.scroll = 0; save(); drawSrc(); reload(); });
     G.S.bucket = '__src:' + on.join(','); drawSrc();
+    /* Ver 0.83: 첫 화면 앨범 단추로 열면 그 앨범만 (체크 줄은 숨김) */
+    if (G.album) { srcBox.innerHTML = '<div style="font-size:17px;font-weight:800;color:#1b5e20">📁 ' + esc(G.album.title) + ' <small>' + esc(G.album.p || '') + '</small></div>'; G.S.bucket = G.album.b; }
     const bs = JSON.parse(APPX.galBuckets(G.kind) || '[]'), all = APPX.galCount(G.kind, '');
     el.querySelector('#galB').innerHTML = '<option value="">모든 ' + (G.kind === 'video' ? '동영상' : '사진') + ' (' + all + ')</option>' + bs.map(b => '<option value="' + b.b + '">' + String(b.n).replace(/[<&]/g, '') + ' (' + b.c + ')</option>').join('');
     el.querySelector('#galB').value = G.S.bucket || ''; el.querySelector('#galB').onchange = e => { G.S.bucket = e.target.value; G.S.scroll = 0; save(); reload(); };
@@ -82,18 +84,31 @@
     idle(); toast(w + ' ' + (N - bad) + '개를 넣었습니다.' + (bad ? ' ' + bad + '개는 지워졌거나 열 수 없어 뺐습니다.' : '') + ' 원본은 그대로입니다.', 9000);
   }
   function close(msg) { if (!el) return; el.remove(); el = null; G.open = false; if (msg && G.S.sel.length) toast('고른 ' + G.S.sel.length + (G.kind === 'video' ? '개' : '장') + '은 그대로 있습니다. 다시 [＋ 고르기]를 누르면 이어서 고릅니다.', 8000); }
-  /* Ver 0.82: 첫 화면 단추 1~4 (카메라·다운로드·카카오톡·스크린샷). 누르면 그곳만 체크하고 바로 연다. 골라 둔 것은 그대로 */
+  /* Ver 0.83 (대표님 지시: 갤러리 '모든 앨범'에 있는 것 중에서 고르게): 모바일 폰의 앨범을 그대로 읽어 첫 화면에 1번부터 단추로 만든다.
+     첫 그림·이름·장수를 보여 주고, 카메라·다운로드·카카오톡·스크린샷을 앞에, 나머지는 많은 차례로. 이름이 같은 앨범은 합치지 않고 폴더 자리를 함께 적는다. 새 앨범은 저절로 나온다 */
   const SP = document.getElementById('srcPick'), PL = document.getElementById('pickL');
+  const KO = { camera: '카메라', download: '다운로드', screenshots: '스크린샷', 'screen recordings': '화면 녹화', screenrecordings: '화면 녹화' };
+  const esc = x => String(x == null ? '' : x).replace(/[<&"]/g, c => c === '<' ? '&lt;' : c === '&' ? '&amp;' : '&quot;');
+  const rank = a => { const n = String(a.n || '').toLowerCase(), p = String(a.p || '').toLowerCase(); if (/^dcim\/camera/.test(p) || n === 'camera') return 0; if (/kakaotalk/.test(n + ' ' + p)) return 2; if (/^download/.test(p) || n === 'download') return 1; if (/screenshot/.test(n + ' ' + p) || /screen ?record/.test(n)) return 3; return 4; };
+  G.albums = function (kind) { let L = []; try { L = JSON.parse(APPX.galBuckets(kind) || '[]'); } catch (e) { L = []; }
+    L.forEach(a => { a.title = KO[String(a.n).toLowerCase()] || a.n; a.p = String(a.p || '').replace(/\/$/, ''); }); L.sort((x, y) => rank(x) - rank(y) || y.c - x.c);
+    const cnt = {}; L.forEach(a => cnt[a.title] = (cnt[a.title] || 0) + 1); L.forEach(a => a.dup = cnt[a.title] > 1); return L; };
+  G.counts = function (tab) { if (!SP) return; const kind = tab === 'video' ? 'video' : 'image', unit = tab === 'video' ? '개' : '장', noun = tab === 'video' ? '동영상' : '사진';
+    let ok = false; try { ok = APPX.galPerm() === 'ok'; } catch (e) { }
+    if (!ok) { SP.innerHTML = '<button type="button" class="sp1" data-perm="1"><span>📁 모바일 폰의 앨범 불러오기 (처음 한 번 허락)</span></button>'; return; }
+    const L = G.albums(kind); SP._L = L;
+    SP.innerHTML = L.length ? L.map((a, i) => '<button type="button" class="alb' + (i ? '' : ' sp1') + '" data-i="' + i + '"><img loading="lazy" src="' + BASE + '__m/thumb/' + kind + '/' + a.t + '" alt=""><span><b>' + (i + 1) + '. ' + esc(a.title) + '</b>' + (a.dup ? '<em>' + esc(a.p) + '</em>' : '') + '</span><small>' + Number(a.c).toLocaleString() + unit + '</small></button>').join('')
+      : '<div class="note">이 모바일 폰에는 ' + noun + '이 있는 앨범이 없습니다.</div>'; };
   if (SP) { SP.style.display = ''; if (PL) PL.style.display = 'none';
-    SP.addEventListener('click', e => { const b = e.target.closest('button[data-src]'); if (!b) return; const tab = window.PVE && PVE.TAB ? PVE.TAB : (document.querySelector('.tabs .on') || {}).dataset.tab || 'video';
-      try { localStorage.setItem('pveGalSrc_' + (tab === 'video' ? 'video' : 'image'), JSON.stringify([b.dataset.src])); } catch (er) { } G.show(tab); }); }
-  G.counts = function (tab) { if (!SP) return; const kind = tab === 'video' ? 'video' : 'image', unit = tab === 'video' ? '개' : '장';
-    SP.querySelectorAll('button[data-src]').forEach(b => { let n = 0; try { n = APPX.galPerm() === 'ok' ? APPX.galCount(kind, '__src:' + b.dataset.src) : -1; } catch (e) { n = -1; } let s = b.querySelector('small'); if (!s) { s = document.createElement('small'); b.appendChild(s); } s.textContent = n >= 0 ? n.toLocaleString() + unit : ''; }); };
-  setTimeout(() => { try { G.counts(window.PVE && PVE.TAB || 'video'); } catch (e) { } }, 300);
-  G.show = function (tab) { G.tab = tab; G.kind = tab === 'video' ? 'video' : 'image'; G.S = st(G.kind); G.set = new Set(G.S.sel);
+    SP.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const tab = (document.querySelector('.tabs .on') || {}).dataset.tab || 'video';
+      if (b.dataset.perm) { G.pend = null; G.permThen = tab; APPX.galAsk(); return; }
+      const a = SP._L && SP._L[+b.dataset.i]; if (!a) return; G.show(tab, a); }); }
+  setTimeout(() => { try { G.counts((document.querySelector('.tabs .on') || {}).dataset.tab || 'video'); } catch (e) { } }, 300);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !G.open) try { G.counts((document.querySelector('.tabs .on') || {}).dataset.tab || 'video'); } catch (e) { } }); // 새로 생긴 앨범도 저절로
+  G.show = function (tab, album) { G.album = album || null; G.tab = tab; G.kind = tab === 'video' ? 'video' : 'image'; G.S = st(G.kind); G.set = new Set(G.S.sel);
     if (APPX.galPerm() !== 'ok') { G.pend = tab; toast('모바일 폰의 사진·동영상을 앱 안에서 보여 드리려면 한 번만 허락이 필요합니다. 뜨는 창에서 [허용]을 눌러 주세요. 사진은 밖으로 보내지 않습니다.', 10000); APPX.galAsk(); return; }
     G.open = true; build(); };
-  window.pveGalPerm = ok => { const t = G.pend; G.pend = null; if (ok && t) G.show(t); else if (!ok) { toast('허락하지 않으셔서 예전 고르기 창을 엽니다 (한 번에 100장까지, 다른 화면에 다녀오면 고르던 것이 사라질 수 있음).', 10000); try { document.getElementById('fileIn').click(); } catch (e) { } } };
+  window.pveGalPerm = ok => { if (G.permThen) { const t2 = G.permThen; G.permThen = null; G.counts(t2); if (ok) return; } const t = G.pend; G.pend = null; if (ok && t) G.show(t); else if (!ok) { toast('허락하지 않으셔서 예전 고르기 창을 엽니다 (한 번에 100장까지, 다른 화면에 다녀오면 고르던 것이 사라질 수 있음).', 10000); try { document.getElementById('fileIn').click(); } catch (e) { } } };
   G.back = () => { if (!G.open) return false; close(true); return true; };
   G.pending = k => st(k).sel.length;
 })();
