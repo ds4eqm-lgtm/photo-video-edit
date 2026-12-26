@@ -223,7 +223,7 @@ function makeFrameDrawer(plan, opt) {
   const L = opt.look || {}, VS = opt.vs || {}, filt = lookFilter(L), bars = Math.max(L.bars || 0, VS.ti === 'cinema' ? .07 : 0);
   let lastSeg = -1, trStart = 0;
   const PRO = opt.grade || null, pf = PRO && FILTER_OK ? gradeFilter(PRO) : '', allF = [filt, pf].filter(x => x && x !== 'none').join(' ') || 'none';
-  const proFinish = makePro(W, H, PRO), CB = opt.capBig || 1; // 연령대가 높으면 글자를 크게 (지시 33)
+  const proFinish = makePro(W, H, PRO), CB = opt.capBig || 1, fullCache = new Map(); // 연령대가 높으면 글자를 크게 (지시 33)
   function mediaFrame(s, local, si) {
     cg.fillStyle = '#000'; cg.fillRect(0, 0, W, H);
     if (s.kind === 'video' && PRO) { // 프로 카메라: 장면마다 천천히 밀고 들어가거나 옆으로 흐르기 (손떨림 가장자리도 가려짐)
@@ -232,7 +232,10 @@ function makeFrameDrawer(plan, opt) {
       const fill = opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1; // 모양이 다르면 크게 채워서 흐린 띠를 줄임
       drawMedia(cg, blendSrc(s), s.sw, s.sh, W, H, opt.fit, z * fill, dx, 0); }
     else if (s.kind === 'video') drawMedia(cg, blendSrc(s), s.sw, s.sh, W, H, opt.fit);
-    else if (s.full) drawFull(cg, s.el, s.sw, s.sh, W, H, s.focus);
+    else if (s.full) { /* Ver 0.76: 움직이지 않는 사진은 색감(필터)·프로 마감을 장면마다 한 번만 계산해 두고 다시 쓴다 → 그리기가 훨씬 빠름, 모습은 같음 */
+      let c = fullCache.get(si); if (!c) { drawFull(cg, s.el, s.sw, s.sh, W, H, s.focus); c = mkCanvas(W, H); const x = c.getContext('2d'); x.filter = allF; x.drawImage(cur, 0, 0); x.filter = 'none'; proFinish(x);
+        fullCache.set(si, c); for (const k of [...fullCache.keys()]) if (k < si - 1 || k > si + 1) fullCache.delete(k); }
+      bg.drawImage(c, 0, 0); return; }
     else { const p = clamp(local / Math.max(.1, s.dur), 0, 1), fill = PRO && opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1, z = (s.kb.z0 + (s.kb.z1 - s.kb.z0) * p) * fill; drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit, z, s.kb.px * (p - .5) * 2, s.kb.py * (p - .5) * 2); }
     if (s.rate < 1 && s.kind === 'video') { bg.globalAlpha = .6; bg.drawImage(cur, 0, 0); bg.globalAlpha = 1; } else bg.drawImage(cur, 0, 0);
   }
@@ -247,8 +250,8 @@ function makeFrameDrawer(plan, opt) {
     let si = plan.segs.findIndex(s => t >= s.t0 && t < s.t0 + s.dur); if (si < 0) si = t < intro ? 0 : plan.segs.length - 1;
     const s = plan.segs[si], local = t - s.t0;
     if (si !== lastSeg) { if (lastSeg !== -1) sg.drawImage(base, 0, 0); else { sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H); } trStart = t; lastSeg = si; }
-    mediaFrame(s, local, si);
-    g.filter = allF; g.drawImage(base, 0, 0);
+    mediaFrame(s, local, si); const pre = s.full && s.kind === 'image'; /* 이미 색감·마감을 입힌 장면 */
+    g.filter = pre ? 'none' : allF; g.drawImage(base, 0, 0);
     // 장면 바뀜
     const tr0 = VS.tr || 'fade', tr = tr0 === 'zoom' && s.full ? 'fade' : tr0, /* 0.75: 화면 가득일 때는 줄어드는 넘어가기(zoom) 대신 겹쳐 넘어가기 */ TD = tr === 'black' ? .7 : tr === 'cut' ? 0 : tr === 'whip' ? .3 : .45, p = TD ? clamp((t - trStart) / TD, 0, 1) : 1;
     if (p < 1 && (si > 0 || intro)) {
@@ -258,7 +261,7 @@ function makeFrameDrawer(plan, opt) {
       else if (tr === 'slide' || tr === 'whip') { const e = easeOut(p); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(snap, -e * W, 0); g.drawImage(base, W * (1 - e), 0); if (tr === 'whip') { g.globalAlpha = .35 * (1 - p); g.drawImage(base, W * (1 - e) - W * .06, 0); g.globalAlpha = 1; } }
     }
     g.filter = 'none';
-    proFinish(g);
+    if (!pre) proFinish(g);
     applyLook(g, W, H, L, t, false);
     drawFx(g, W, H, VS.fx, t, total);
     drawBars(g, W, H, bars);
@@ -371,4 +374,60 @@ function decoratePhoto(img, sw, sh, W, H, fit, look, text, cap, wm, grade) {
   if (text) drawCaption(g, W, H, text, Object.assign({}, cap, { an: 'none' }), 9, 9, 1);
   if (wm) { const px = Math.min(W, H) * .03; g.save(); g.font = '700 ' + Math.round(px) + 'px "Noto Sans KR", sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.85)'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = px * .3; g.fillText(wm, W * .965, H * .975); g.restore(); }
   return c;
+}
+
+/* ===== Ver 0.76 (2026-12-26 대표님 지시: 편집 속도): 빠르게 만들기 =====
+   예전에는 영상을 실제 길이만큼 틀어 놓고 녹화해서(MediaRecorder) 60초 영상이면 60초가 꼭 걸렸다.
+   이제 사진만 들어간 영상은 장면을 한 장씩 그려 모바일 폰(PC)의 하드웨어 동영상 인코더(WebCodecs VideoEncoder)에 바로 넣고,
+   음악은 미리 섞어(OfflineAudioContext) 함께 MP4로 묶는다(mp4-muxer, MIT). 실제 시간을 기다리지 않으므로 기기가 빠를수록 빨리 끝난다.
+   화질(해상도·비트레이트)은 그대로다. 이 방법을 못 쓰는 기기·브라우저는 예전 방식(실제 시간 녹화)으로 저절로 돌아간다. */
+const FAST_FPS = 30;
+function avcCodecFor(W, H) { const mbs = Math.ceil(W / 16) * Math.ceil(H / 16); return mbs > 8704 ? ['avc1.640033', 'avc1.4d0033', 'avc1.420033'] : mbs > 3600 ? ['avc1.640028', 'avc1.4d0028', 'avc1.420028', 'avc1.640033'] : ['avc1.64001f', 'avc1.4d001f', 'avc1.42001f', 'avc1.640028']; }
+async function fastSupport(plan, opt) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined' || typeof Mp4Muxer === 'undefined' || typeof OfflineAudioContext === 'undefined') return null;
+  if (plan.segs.some(s => s.kind === 'video')) return null; // 동영상이 들어간 편집은 아직 예전 방식
+  const { W, H } = plan; let vc = null;
+  for (const codec of avcCodecFor(W, H)) { for (const hw of ['prefer-hardware', 'no-preference']) { const c = { codec, width: W, height: H, bitrate: opt.br || 8e6, framerate: FAST_FPS, hardwareAcceleration: hw, avc: { format: 'avc' } };
+      try { const r = await VideoEncoder.isConfigSupported(c); if (r && r.supported) { vc = c; break; } } catch (e) { } } if (vc) break; }
+  if (!vc) return null;
+  let ac = null; if (typeof AudioEncoder !== 'undefined') for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) { const c = { codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 };
+    try { const r = await AudioEncoder.isConfigSupported(c); if (r && r.supported) { ac = Object.assign(c, { mux }); break; } } catch (e) { } }
+  if (!ac && opt.musicBuf) return null; // 음악을 넣어야 하는데 소리 묶기가 안 되면 예전 방식
+  return { vc, ac };
+}
+async function mixAudioOffline(plan, opt) { const sr = 48000, n = Math.ceil((plan.total + .2) * sr), oac = new OfflineAudioContext(2, n, sr);
+  if (opt.musicBuf && opt.musicVol > 0) { const s = oac.createBufferSource(); s.buffer = opt.musicBuf; if (opt.musicBuf.duration < plan.total) s.loop = true; const g = oac.createGain(); s.connect(g); g.connect(oac.destination);
+    const v = opt.musicVol, T = plan.total; if (opt.musicFade) { g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(v, .3); g.gain.setValueAtTime(v, Math.max(.4, T - 2)); g.gain.linearRampToValueAtTime(0.0001, T + .1); } else g.gain.value = v; s.start(0); }
+  return oac.startRendering(); }
+async function renderFast(plan, opt, ctl, sup) {
+  const { W, H } = plan, cv = mkCanvas(W, H), g = cv.getContext('2d'); const draw = makeFrameDrawer(plan, opt);
+  const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FAST_FPS }, audio: sup.ac ? { codec: sup.ac.mux, numberOfChannels: 2, sampleRate: 48000 } : undefined, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  let err = null; const venc = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { err = e; } }); venc.configure(sup.vc);
+  let aenc = null; if (sup.ac) { aenc = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: e => { err = e; } }); const c = Object.assign({}, sup.ac); delete c.mux; aenc.configure(c); }
+  // 소리 먼저 (몇 초): 음악을 처음부터 끝까지 섞어 1024 샘플씩 넣는다
+  if (aenc) { const buf = await mixAudioOffline(plan, opt), sr = 48000, L = buf.length, ch0 = buf.getChannelData(0), ch1 = buf.getChannelData(1), F = 1024;
+    for (let o = 0; o < L; o += F) { const n = Math.min(F, L - o), d = new Float32Array(n * 2); d.set(ch0.subarray(o, o + n), 0); d.set(ch1.subarray(o, o + n), n);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o / sr * 1e6), data: d }); aenc.encode(ad); ad.close();
+      if (aenc.encodeQueueSize > 32) await new Promise(r => setTimeout(r, 0)); } }
+  const N = Math.max(1, Math.round(plan.total * FAST_FPS)), dt = 1e6 / FAST_FPS;
+  let lastSample = -1, best = -1, firstShot = false; const thumb = mkCanvas(W, H), thumbG = thumb.getContext('2d'), probe = mkCanvas(24, 24), pg = probe.getContext('2d', { willReadFrequently: true });
+  let lastYield = performance.now();
+  for (let i = 0; i < N; i++) {
+    if (ctl.stop || err) break;
+    while (ctl.paused && !ctl.stop) await new Promise(r => setTimeout(r, 200));
+    const t = i / FAST_FPS, si = draw(g, t);
+    if (si >= 0 && si < plan.segs.length && t - lastSample > .4) { lastSample = t; pg.drawImage(cv, 0, 0, 24, 24); const d = pg.getImageData(0, 0, 24, 24).data; let s = 0, s2 = 0; for (let k = 0; k < d.length; k += 4) { const y = (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255; s += y; s2 += y * y; }
+      const n = d.length / 4, mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean)), score = sd * 1.5 - Math.abs(mean - .55);
+      const wantT = opt.thumbAt === 'first' ? 1 : opt.thumbAt === 'mid' ? plan.total / 2 : opt.thumbAt === 'last' ? plan.total - (plan.outro || 0) - 1.5 : -1;
+      if (wantT >= 0) { if (!firstShot && t >= wantT) { firstShot = true; thumbG.drawImage(cv, 0, 0); } } else if (score > best) { best = score; thumbG.drawImage(cv, 0, 0); } }
+    const vf = new VideoFrame(cv, { timestamp: Math.round(i * dt), duration: Math.round(dt) }); venc.encode(vf, { keyFrame: i % (FAST_FPS * 2) === 0 }); vf.close();
+    ctl.onProg && ctl.onProg(t / plan.total, si);
+    if (venc.encodeQueueSize > 6) { while (venc.encodeQueueSize > 2 && !err) await new Promise(r => setTimeout(r, 1)); }
+    if (performance.now() - lastYield > 40) { lastYield = performance.now(); await new Promise(r => setTimeout(r, 0)); } // 화면(단추·드롭다운)이 막히지 않게 잠깐씩 양보
+  }
+  if (err) { try { venc.close(); aenc && aenc.close(); } catch (e) { } throw err; }
+  if (ctl.stop) { try { venc.close(); aenc && aenc.close(); } catch (e) { } return null; }
+  await venc.flush(); if (aenc) await aenc.flush(); venc.close(); if (aenc) aenc.close(); mux.finalize();
+  if (best < 0 && !firstShot) thumbG.drawImage(cv, 0, 0);
+  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', ext: 'mp4', thumb, fast: true };
 }
