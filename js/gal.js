@@ -26,16 +26,19 @@
     for (const it of arr) { idx.set(it.i, items.length); items.push(it); const k = dkey(it.d);
       if (!last || last.dataset.k !== k) { last = document.createElement('div'); last.className = 'gday'; last.dataset.k = k; last.innerHTML = '<div class="dh"><span>' + fmtD(it.d) + '</span><button data-day="' + k + '">이 날 모두 고르기</button></div><div class="gg"></div>'; box.appendChild(last); }
       last.querySelector('.gg').insertAdjacentHTML('beforeend', tileHtml(it)); }
-    el.querySelector('#galMore').textContent = done ? '끝 · 모두 ' + items.length + (G.kind === 'video' ? '개' : '장') : '아래로 내리면 더 보입니다 (' + items.length + ' / ' + total + ')';
+    el.querySelector('#galMore').innerHTML = (done ? '끝 · 카메라로 찍은 ' + (G.kind === 'video' ? '동영상' : '사진') + ' 모두 ' + items.length + (G.kind === 'video' ? '개' : '장') : '아래로 내리면 더 보입니다 (' + items.length + ' / ' + total + ')') + (done ? '<br><br><a href="#" id="galOther" style="color:#999;font-size:13px">카메라 밖의 사진(캡처·다운로드 등)이 꼭 필요할 때</a>' : '');
+    const o = el.querySelector('#galOther'); if (o) o.onclick = e => { e.preventDefault(); close(false); window.__galSkip = true; try { document.getElementById('fileIn').click(); } finally { setTimeout(() => window.__galSkip = false, 500); } };
     box.appendChild(el.querySelector('#galMore')); loading = false; }
   function dayItems(k) { return items.filter(it => dkey(it.d) === k); }
   function reload() { items = []; off = 0; done = false; idx = new Map(); total = APPX.galCount(G.kind, G.S.bucket || ''); const box = el.querySelector('#galS'); box.innerHTML = '<div class="more" id="galMore"></div>'; more(); }
   function build() {
     el = document.createElement('div'); el.id = 'gal';
-    el.innerHTML = '<div class="gt"><b id="galN"></b><button class="cl" id="galX" data-tip="닫아도 고른 것은 그대로 남습니다. 다시 [＋ 고르기]를 누르면 이어서 고릅니다.">닫기 (고른 것 그대로)</button><button class="ok" id="galOk"></button></div>' +
-      '<div class="g2"><select id="galB"></select><button id="galAll" data-tip="지금 보이는 앨범에서 지금까지 불러온 것을 모두 고릅니다">보이는 것 모두 고르기</button><button id="galNone">고른 것 모두 풀기</button><span style="font-size:13px;color:#666">길게 누른 채 끌면 여러 장을 한꺼번에 고릅니다</span></div>' +
+    el.innerHTML = '<div class="gt"><b id="galN"></b><span style="width:100%;order:9;font-size:13px;color:#ccc">카메라로 찍은 것만 · 최근 것부터 · 길게 누른 채 끌면 여러 장</span><button class="cl" id="galX" data-tip="닫아도 고른 것은 그대로 남습니다. 다시 [＋ 고르기]를 누르면 이어서 고릅니다.">닫기 (고른 것 그대로)</button><button class="ok" id="galOk"></button></div>' +
+      '<div class="g2" style="display:none"><select id="galB"></select><button id="galAll">보이는 것 모두 고르기</button><button id="galNone">고른 것 모두 풀기</button></div>' + /* 0.78: 앨범 고르는 줄 등 군더더기는 숨김 (카메라만) */
       '<div class="gs" id="galS"></div>';
     document.body.appendChild(el);
+    /* Ver 0.78 (대표님 지시): 카메라로 찍은 것만 (DCIM/Camera). 캡처·다운로드·카카오톡 등은 보이지 않음. 카메라 폴더가 비어 있으면 모든 사진 */
+    G.S.bucket = APPX.galCount(G.kind, '__camera') > 0 ? '__camera' : '';
     const bs = JSON.parse(APPX.galBuckets(G.kind) || '[]'), all = APPX.galCount(G.kind, '');
     el.querySelector('#galB').innerHTML = '<option value="">모든 ' + (G.kind === 'video' ? '동영상' : '사진') + ' (' + all + ')</option>' + bs.map(b => '<option value="' + b.b + '">' + String(b.n).replace(/[<&]/g, '') + ' (' + b.c + ')</option>').join('');
     el.querySelector('#galB').value = G.S.bucket || ''; el.querySelector('#galB').onchange = e => { G.S.bucket = e.target.value; G.S.scroll = 0; save(); reload(); };
