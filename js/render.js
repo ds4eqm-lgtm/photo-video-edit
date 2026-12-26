@@ -203,7 +203,7 @@ function makePro(W, H, PRO) {
 /* Ver0.39 (지시 39): 5~10배처럼 아주 느리게 하면 원본 한 장면이 여러 번 반복돼 뚝뚝 끊겨 보인다.
    앞 장면과 새 장면을 시간에 맞춰 서서히 겹쳐(프레임 블렌딩) 사이를 메워 부드럽게 흐르게 한다. */
 const _fb = new WeakMap();
-function blendSrc(s) { const v = s.el; if (!v || !(s.rate < .3) || v.readyState < 2 || !s.sw) return v;
+function blendSrc(s) { if (s._fast) return s._fast; /* Ver 0.79: 빠르게 만들기에서 미리 풀어 둔 화면 */ const v = s.el; if (!v || !(s.rate < .3) || v.readyState < 2 || !s.sw) return v;
   const k = Math.min(1, 960 / Math.max(s.sw, s.sh)), w = Math.max(2, Math.round(s.sw * k)), h = Math.max(2, Math.round(s.sh * k)); let o = _fb.get(v);
   if (!o || o.w !== w || o.h !== h) { o = { w, h, a: mkCanvas(w, h), b: mkCanvas(w, h), out: mkCanvas(w, h), t: -1, at: 0, iv: 0 }; _fb.set(v, o); }
   if (!v._fbcb && v.requestVideoFrameCallback) { v._fbn = 0; const tick = () => { v._fbn++; v._fbAt = performance.now(); try { v.requestVideoFrameCallback(tick); } catch (e) { } }; try { v.requestVideoFrameCallback(tick); v._fbcb = 1; } catch (e) { } }
@@ -385,7 +385,9 @@ const FAST_FPS = 30;
 function avcCodecFor(W, H) { const mbs = Math.ceil(W / 16) * Math.ceil(H / 16); return mbs > 8704 ? ['avc1.640033', 'avc1.4d0033', 'avc1.420033'] : mbs > 3600 ? ['avc1.640028', 'avc1.4d0028', 'avc1.420028', 'avc1.640033'] : ['avc1.64001f', 'avc1.4d001f', 'avc1.42001f', 'avc1.640028']; }
 async function fastSupport(plan, opt) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined' || typeof Mp4Muxer === 'undefined' || typeof OfflineAudioContext === 'undefined') return null;
-  if (plan.segs.some(s => s.kind === 'video')) return null; // 동영상이 들어간 편집은 아직 예전 방식
+  /* Ver 0.79: 동영상도 원본 목차를 읽어 이 기기가 풀 수 있는 형식(H.264·HEVC·VP9·AV1)이면 빠르게 만든다 */
+  let vid = null; if (plan.segs.some(s => s.kind === 'video')) { if (!opt.fileOf || typeof PVEMP4 === 'undefined' || typeof VideoDecoder === 'undefined' || typeof EncodedVideoChunk === 'undefined') return null; vid = new Map();
+    for (const s of plan.segs) if (s.kind === 'video' && !vid.has(s.el)) { const f = opt.fileOf(s.el); if (!f) return null; const t = await PVEMP4.info(f); if (!t || !(await PVEMP4.videoOk(t))) return null; vid.set(s.el, { f, t }); } }
   const { W, H } = plan; let vc = null;
   for (const codec of avcCodecFor(W, H)) { for (const hw of ['prefer-hardware', 'no-preference']) { const c = { codec, width: W, height: H, bitrate: opt.br || 8e6, framerate: FAST_FPS, hardwareAcceleration: hw, avc: { format: 'avc' } };
       try { const r = await VideoEncoder.isConfigSupported(c); if (r && r.supported) { vc = c; break; } } catch (e) { } } if (vc) break; }
@@ -393,11 +395,17 @@ async function fastSupport(plan, opt) {
   let ac = null; if (typeof AudioEncoder !== 'undefined') for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) { const c = { codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 };
     try { const r = await AudioEncoder.isConfigSupported(c); if (r && r.supported) { ac = Object.assign(c, { mux }); break; } } catch (e) { } }
   if (!ac && opt.musicBuf) return null; // 음악을 넣어야 하는데 소리 묶기가 안 되면 예전 방식
-  return { vc, ac };
+  if (!ac && vid && opt.origVol > 0 && [...vid.values()].some(x => x.t.a)) return null; // 원본 소리를 넣어야 하는데 소리 묶기가 안 되면 예전 방식
+  return { vc, ac, vid };
 }
 async function mixAudioOffline(plan, opt) { const sr = 48000, n = Math.ceil((plan.total + .2) * sr), oac = new OfflineAudioContext(2, n, sr);
   if (opt.musicBuf && opt.musicVol > 0) { const s = oac.createBufferSource(); s.buffer = opt.musicBuf; if (opt.musicBuf.duration < plan.total) s.loop = true; const g = oac.createGain(); s.connect(g); g.connect(oac.destination);
     const v = opt.musicVol, T = plan.total; if (opt.musicFade) { g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(v, .3); g.gain.setValueAtTime(v, Math.max(.4, T - 2)); g.gain.linearRampToValueAtTime(0.0001, T + .1); } else g.gain.value = v; s.start(0); }
+  /* Ver 0.79: 원본 동영상 소리 (느린 화면은 예전처럼 소리 없음) — 필요한 부분만 풀어 제자리에 놓는다 */
+  if (opt._vid && opt.origVol > 0) for (const s of plan.segs) { if (s.kind !== 'video' || s.rate < 1) continue; const x = opt._vid.get(s.el); if (!x) continue;
+    const buf = await PVEMP4.audioPart(x.f, x.t, s.start, s.start + s.src, oac); if (buf === 'none') continue; if (!buf) throw new Error('원본 소리를 이 기기에서 풀 수 없음');
+    const src = oac.createBufferSource(); src.buffer = buf; const g = oac.createGain(), v = opt.origVol, e = Math.min(.05, s.dur / 4); src.connect(g); g.connect(oac.destination);
+    g.gain.setValueAtTime(0, s.t0); g.gain.linearRampToValueAtTime(v, s.t0 + e); g.gain.setValueAtTime(v, s.t0 + s.dur - e); g.gain.linearRampToValueAtTime(0, s.t0 + s.dur); src.start(s.t0, 0, s.dur); }
   return oac.startRendering(); }
 async function renderFast(plan, opt, ctl, sup) {
   const { W, H } = plan, cv = mkCanvas(W, H), g = cv.getContext('2d'); const draw = makeFrameDrawer(plan, opt);
@@ -405,17 +413,25 @@ async function renderFast(plan, opt, ctl, sup) {
   let err = null; const venc = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { err = e; } }); venc.configure(sup.vc);
   let aenc = null; if (sup.ac) { aenc = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: e => { err = e; } }); const c = Object.assign({}, sup.ac); delete c.mux; aenc.configure(c); }
   // 소리 먼저 (몇 초): 음악을 처음부터 끝까지 섞어 1024 샘플씩 넣는다
-  if (aenc) { const buf = await mixAudioOffline(plan, opt), sr = 48000, L = buf.length, ch0 = buf.getChannelData(0), ch1 = buf.getChannelData(1), F = 1024;
+  if (aenc) { const buf = await mixAudioOffline(plan, Object.assign({}, opt, { _vid: sup.vid })), sr = 48000, L = buf.length, ch0 = buf.getChannelData(0), ch1 = buf.getChannelData(1), F = 1024;
     for (let o = 0; o < L; o += F) { const n = Math.min(F, L - o), d = new Float32Array(n * 2); d.set(ch0.subarray(o, o + n), 0); d.set(ch1.subarray(o, o + n), n);
       const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o / sr * 1e6), data: d }); aenc.encode(ad); ad.close();
       if (aenc.encodeQueueSize > 32) await new Promise(r => setTimeout(r, 0)); } }
   const N = Math.max(1, Math.round(plan.total * FAST_FPS)), dt = 1e6 / FAST_FPS;
   let lastSample = -1, best = -1, firstShot = false; const thumb = mkCanvas(W, H), thumbG = thumb.getContext('2d'), probe = mkCanvas(24, 24), pg = probe.getContext('2d', { willReadFrequently: true });
-  let lastYield = performance.now();
+  let lastYield = performance.now(), vr = { k: -1, r: null, s: null }; const vwatch = { t0: performance.now(), next: 6 };
+  const vclose = () => { try { vr.r && vr.r.close(); } catch (e) { } if (vr.s) vr.s._fast = null; vr = { k: -1, r: null, s: null }; };
+  try {
   for (let i = 0; i < N; i++) {
     if (ctl.stop || err) break;
     while (ctl.paused && !ctl.stop) await new Promise(r => setTimeout(r, 200));
-    const t = i / FAST_FPS, si = draw(g, t);
+    const t = i / FAST_FPS;
+    if (sup.vid) { /* Ver 0.79: 지금 장면이 동영상이면 그 시각의 원본 화면을 미리 풀어 둔다 */ const k = plan.segs.findIndex(x => t >= x.t0 && t < x.t0 + x.dur), s = plan.segs[k];
+      if (s && s.kind === 'video') { if (vr.k !== k) { vr.r && vr.r.close(); if (vr.s) vr.s._fast = null; const x = sup.vid.get(s.el); vr = { k, s, r: PVEMP4.segReader(x.f, x.t, s.start, s.start + s.src, s.sw, s.sh) }; }
+        s._fast = await vr.r.src(Math.min(s.start + s.src - .001, s.start + (t - s.t0) * s.rate), s.rate < .3); if (!s._fast) throw new Error('원본 화면을 풀지 못함'); }
+      /* 지켜보기: 이 기기에서 빠르게 만들기가 오히려 실제 시간보다 오래 걸릴 것 같으면 (남은 시간 > 처음부터 실제 시간으로 다시 만드는 시간) 예전 방식으로 바꾼다 */
+      if (t >= vwatch.next) { vwatch.next = t + 10; const el = (performance.now() - vwatch.t0) / 1000, sp = t / Math.max(.001, el); if ((plan.total - t) / sp > plan.total * 1.05) throw new Error('slow'); } }
+    const si = draw(g, t);
     if (si >= 0 && si < plan.segs.length && t - lastSample > .4) { lastSample = t; pg.drawImage(cv, 0, 0, 24, 24); const d = pg.getImageData(0, 0, 24, 24).data; let s = 0, s2 = 0; for (let k = 0; k < d.length; k += 4) { const y = (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255; s += y; s2 += y * y; }
       const n = d.length / 4, mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean)), score = sd * 1.5 - Math.abs(mean - .55);
       const wantT = opt.thumbAt === 'first' ? 1 : opt.thumbAt === 'mid' ? plan.total / 2 : opt.thumbAt === 'last' ? plan.total - (plan.outro || 0) - 1.5 : -1;
@@ -425,6 +441,7 @@ async function renderFast(plan, opt, ctl, sup) {
     if (venc.encodeQueueSize > 6) { while (venc.encodeQueueSize > 2 && !err) await new Promise(r => setTimeout(r, 1)); }
     if (performance.now() - lastYield > 40) { lastYield = performance.now(); await new Promise(r => setTimeout(r, 0)); } // 화면(단추·드롭다운)이 막히지 않게 잠깐씩 양보
   }
+  } catch (e) { err = err || e; } finally { vclose(); }
   if (err) { try { venc.close(); aenc && aenc.close(); } catch (e) { } throw err; }
   if (ctl.stop) { try { venc.close(); aenc && aenc.close(); } catch (e) { } return null; }
   await venc.flush(); if (aenc) await aenc.flush(); venc.close(); if (aenc) aenc.close(); mux.finalize();

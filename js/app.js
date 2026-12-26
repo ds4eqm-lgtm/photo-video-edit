@@ -542,9 +542,9 @@ async function runJob(j) {
       const live = $('#live');
       const mime = pickMime();
       const ropt = { fit: T.fit, look, vs, cap, grade, capBig: ageBig(T), title: SHARED.shop.trim() || '오늘의 기록', sub: splitKw(SHARED.kw).slice(0, 3).join(' · '), credits: creditLines(T),
-        musicBuf, musicFade: musicLoop, musicVol: +T.mvol, origVol: tab === 'video' ? +T.osnd : 0, br: Q.br, mime, thumbAt: T.thumbAt || 'auto' }, rctl = Object.assign(ctl, { onProg: (f, si) => { const seg = plan.segs[si]; const st = si < 0 ? '영화관 오프닝' : si >= plan.segs.length ? '엔딩 크레딧' : (seg ? (seg.clip + 1) + '번째 ' + (tab === 'video' ? '영상' : '사진') + (seg.slow || seg.rate < 1 ? ' (슬로우)' : '') + ' / 전체 ' + list.length : '');
+        musicBuf, musicFade: musicLoop, musicVol: +T.mvol, origVol: tab === 'video' ? +T.osnd : 0, br: Q.br, mime, thumbAt: T.thumbAt || 'auto', fileOf: el => { const it = list.find(x => x.el === el); return it && it.file || null; } }, rctl = Object.assign(ctl, { onProg: (f, si) => { const seg = plan.segs[si]; const st = si < 0 ? '영화관 오프닝' : si >= plan.segs.length ? '엔딩 크레딧' : (seg ? (seg.clip + 1) + '번째 ' + (tab === 'video' ? '영상' : '사진') + (seg.slow || seg.rate < 1 ? ' (슬로우)' : '') + ' / 전체 ' + list.length : '');
           job(label, st + ' · ' + Math.round(f * plan.total) + '초 / ' + Math.round(plan.total) + '초', p0 + f * (95 - p0)); } });
-      /* Ver 0.76: 사진만 들어간 영상은 하드웨어 인코더로 실제 시간을 기다리지 않고 빠르게 만든다. 안 되면 예전 방식 */
+      /* Ver 0.76·0.79: 사진 영상과 동영상 모두 하드웨어 인코더로 실제 시간을 기다리지 않고 빠르게 만든다. 안 되면 예전 방식 */
       let r = null, fastUsed = false; const fsup = await fastSupport(plan, ropt).catch(() => null);
       if (fsup) { const ft0 = Date.now(); try { r = await renderFast(plan, ropt, rctl, fsup); fastUsed = !!r; if (r) r.sec = (Date.now() - ft0) / 1000; } catch (e) { console.error(e); r = null; if (!ctl.stop) toast('빠르게 만들기가 이 기기에서 안 되어 예전 방식(영상 길이만큼 걸림)으로 만듭니다. 원본은 그대로입니다.', 9000); } }
       if (!r && !ctl.stop) { live.style.display = 'block'; ctl.recording = true; r = await recordPlan(plan, ropt, rctl, AC, live); }
@@ -790,7 +790,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd &&
 const freshUnsaved = () => Object.keys(RESULT).some(k => RESULT[k] && !RESULT[k].saved && Date.now() - (RESULT[k].at || 0) < 30 * 60000);
 async function doUpdate(v) { if (ctl || freshUnsaved() || (window.PVEGAL && PVEGAL.open)) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
   const box = $('#upd'), T = $('#updT'), B = $('#updB'), Sx = $('#updS'); box.style.display = 'flex';
-  const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/mp4-muxer.js', 'js/render.js', 'js/app.js', 'js/gal.js', 'js/ex.js', 'manifest.json'];
+  const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/mp4-muxer.js', 'js/fastvid.js', 'js/render.js', 'js/app.js', 'js/gal.js', 'js/ex.js', 'manifest.json'];
   try { for (let i = 0; i < files.length; i++) { T.textContent = '① 새 판(Ver ' + v + ') 받는 중 ' + Math.round(i / files.length * 100) + '%'; B.style.width = (i / files.length * 100) + '%'; await fetch(files[i] + (files[i].indexOf('js/') === 0 ? '?v=' + v.replace('.', '') : ''), { cache: 'reload' }).catch(() => { }); } } catch (e) { }
   T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 0%'; B.style.width = '0%';
   for (let p = 0; p <= 100; p += 20) { T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 ' + p + '%'; B.style.width = p + '%'; await new Promise(r => setTimeout(r, 120)); }
