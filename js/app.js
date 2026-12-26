@@ -123,6 +123,8 @@ document.querySelectorAll('#slowQ button').forEach(b => b.addEventListener('clic
   S.video.slowMode = b.dataset.m; $('#slowMode').value = b.dataset.m; saveSet(); slowChips(); drawItems();
   toast(b.dataset.m === 'off' ? '슬로우 모션을 껐습니다.' : '영화 같은 슬로우 모션: ' + SLOW_MODE.find(x => x[0] === b.dataset.m)[1] + ' (' + SLOW_RATE.find(x => x[0] === S.video.slowRate)[1] + '). 만든 영상에서 그 부분이 천천히 흐르고 원래 소리는 꺼집니다.'); }));
 /* ---------- 갤러리에서 고르기 ---------- */
+/* Ver 0.77: 앱판(0.77 이상)에서는 [＋ 고르기]가 앱 안 갤러리를 연다 (고른 것이 사라지지 않음, 100장 제한 없음) */
+$('#pickL').addEventListener('click', e => { if (window.PVEGAL && !window.__galSkip && e.target.id !== 'fileIn') { e.preventDefault(); PVEGAL.show(TAB); } }, true);
 $('#fileIn').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; await addFiles(files, TAB); });
 /* Ver0.46 (지시 46): 4K·긴 영상 (예: 4K 40분). 원본은 통째로 읽지 않고 필요한 곳만 읽는다 (메모리에 올리지 않음, 원본 그대로).
    PC에서는 장면을 최대 720곳 살펴 좋은 곳을 고르고, 완성 길이 3·5·10분, 4K 출력도 고를 수 있다. 모바일 폰에서는 PC를 권한다 */
@@ -140,6 +142,7 @@ const KEEP = (function () {
   const tx = (st, mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction(st, mode), o = t.objectStore(st); let out; const q = fn(o); if (q) q.onsuccess = () => out = q.result; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error); }));
   const metaOf = it => ({ id: it.id, cap: it.cap || '', slow: !!it.slow, slowAt: it.slowAt, sample: !!it.sample, sc: it.sc || null, still: it.still || null, name: it.name });
   async function put(it, tab) { try {
+      if (it.mid) { await tx(ST, 'readwrite', o => o.put({ tab, mid: it.mid, mkind: it.mkind, name: it.name, type: it.file && it.file.type, lm: it.file && it.file.lastModified || 0 }, it.id)); it.kept = 1; sync(); return; } /* 0.77 앱 안 갤러리에서 고른 것은 복사본 없이 사진 번호만 적어 둔다 (저장 공간을 쓰지 않음) */
       const f = it.file; if (!f) return; let est = null; try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) { }
       if (est && est.quota && (est.usage || 0) + f.size > est.quota * .8) { it.noKeep = 1; if (!warned) { warned = true; toast('모바일 폰(PC) 저장 공간이 모자라 "' + it.name + '" 등 일부는 보관하지 못했습니다. 앱을 닫았다 켜면 그것만 다시 골라 주세요. 원본은 그대로입니다.', 12000); } return; }
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
@@ -153,7 +156,9 @@ const KEEP = (function () {
   async function restore() { try {
       const m = await tx(MT, 'readonly', o => o.get('list')); if (!m) return 0; let n = 0;
       for (const tab of ['video', 'photo']) { const L = m[tab] || []; if (!L.length) continue; const files = [], metas = [];
-        for (const x of L) { const r = await tx(ST, 'readonly', o => o.get(x.id)); if (r && r.blob) { files.push(new File([r.blob], r.name || x.name || 'file', { type: r.type || r.blob.type, lastModified: r.lm || Date.now() })); metas.push(x); } }
+        for (const x of L) { const r = await tx(ST, 'readonly', o => o.get(x.id));
+          if (r && r.mid) { try { const q = await fetch(location.origin + location.pathname.replace(/[^\/]*$/, '') + '__m/file/' + (r.mkind || 'image') + '/' + r.mid); if (q.ok) { const b = await q.blob(), f = new File([b], r.name || x.name || 'file', { type: r.type || b.type, lastModified: r.lm || Date.now() }); f._mid = r.mid; f._mkind = r.mkind; files.push(f); metas.push(x); } } catch (e) { } continue; }
+          if (r && r.blob) { files.push(new File([r.blob], r.name || x.name || 'file', { type: r.type || r.blob.type, lastModified: r.lm || Date.now() })); metas.push(x); } }
         if (files.length) { await addFiles(files, tab, metas); n += files.length; } }
       return n; } catch (e) { console.error(e); return 0; } finally { ready = true; sync(); } }
   return { put, sync, restore, get ready() { return ready; } };
@@ -164,6 +169,7 @@ async function addFiles(files, tab, metas) {
   let n = 0, bad = 0;
   for (const f of files) {
     const it = { id: Math.random().toString(36).slice(2), kind: tab === 'video' ? 'video' : 'image', file: f, name: f.name, url: URL.createObjectURL(f), cap: '', slow: false, slowAt: 50 };
+    if (f._mid) { it.mid = f._mid; it.mkind = f._mkind; }
     const M = metas && metas[n]; if (M) { it.id = M.id; it.cap = M.cap || ''; it.slow = !!M.slow; it.slowAt = M.slowAt == null ? 50 : M.slowAt; if (M.sample) it.sample = true; if (M.sc) { it.sc = M.sc; it.still = M.still; } it.kept = 1; }
     try { if (it.kind === 'video') { await loadVideo(it); list.push(it); if (tab === TAB) drawItems();
         if (!it.sc) longNote(it); if (!it.sc) await scanVideo(it, (p, eta) => { if (!wasBusy) job(name0, (n + 1) + ' / ' + files.length + ' · 좋은 장면 찾는 중 ' + Math.round(p * 100) + '%' + (eta || ''), (n + p) / files.length * 100); }); }
@@ -782,9 +788,9 @@ const busyTyping = () => { const a = document.activeElement; if (a && a.closest 
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd && !ctl && !busyTyping()) doUpdate(pendingUpd); }, 800));
 /* Ver 0.72: 다 만들고 아직 저장하지 않은 결과(30분 안)가 있으면 새 판으로 바꾸지 않고 기다린다 (바꾸면 만든 영상이 날아감) */
 const freshUnsaved = () => Object.keys(RESULT).some(k => RESULT[k] && !RESULT[k].saved && Date.now() - (RESULT[k].at || 0) < 30 * 60000);
-async function doUpdate(v) { if (ctl || freshUnsaved()) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
+async function doUpdate(v) { if (ctl || freshUnsaved() || (window.PVEGAL && PVEGAL.open)) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
   const box = $('#upd'), T = $('#updT'), B = $('#updB'), Sx = $('#updS'); box.style.display = 'flex';
-  const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/mp4-muxer.js', 'js/render.js', 'js/app.js', 'js/ex.js', 'manifest.json'];
+  const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/mp4-muxer.js', 'js/render.js', 'js/app.js', 'js/gal.js', 'js/ex.js', 'manifest.json'];
   try { for (let i = 0; i < files.length; i++) { T.textContent = '① 새 판(Ver ' + v + ') 받는 중 ' + Math.round(i / files.length * 100) + '%'; B.style.width = (i / files.length * 100) + '%'; await fetch(files[i] + (files[i].indexOf('js/') === 0 ? '?v=' + v.replace('.', '') : ''), { cache: 'reload' }).catch(() => { }); } } catch (e) { }
   T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 0%'; B.style.width = '0%';
   for (let p = 0; p <= 100; p += 20) { T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 ' + p + '%'; B.style.width = p + '%'; await new Promise(r => setTimeout(r, 120)); }
@@ -836,7 +842,8 @@ if (APP) { $('#bApk').classList.add('hide'); }
 applyLabels(); showTab(); drawJob();
 const fixTop = () => { $('#job').style.top = $('.top').offsetHeight + 'px'; }; fixTop(); addEventListener('resize', fixTop); setTimeout(fixTop, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !APP) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
-window.PVE = { ITEMS, S, SHARED, planVideo, planPhotos, buildCaps, outSize, addFiles, runJob, RESULT, get ctl() { return ctl; }, get busy() { return !!ctl || freshUnsaved(); } };
+window.PVE = { ITEMS, S, SHARED, planVideo, planPhotos, buildCaps, outSize, addFiles, runJob, RESULT, get ctl() { return ctl; }, get busy() { return !!ctl || freshUnsaved() || !!(window.PVEGAL && PVEGAL.open); } };
+if (window.SAVEWARN && SAVEWARN.back) { const b0 = SAVEWARN.back; SAVEWARN.back = function () { if (window.PVEGAL && PVEGAL.back && PVEGAL.back()) return true; return b0.apply(this, arguments); }; } // 0.77 갤러리에서 ◀ 뒤로 = 갤러리만 닫기 (고른 것 그대로)
 
 /* ===== 말로 넣기 (Ver0.7, 지시 7): 키워드·가게 이름·올릴 글을 음성으로 ===== */
 const MIC = { rec: null, field: '', btn: null, base: '' };
