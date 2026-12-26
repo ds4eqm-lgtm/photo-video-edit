@@ -206,8 +206,9 @@ const _fb = new WeakMap();
 function blendSrc(s) { const v = s.el; if (!v || !(s.rate < .3) || v.readyState < 2 || !s.sw) return v;
   const k = Math.min(1, 960 / Math.max(s.sw, s.sh)), w = Math.max(2, Math.round(s.sw * k)), h = Math.max(2, Math.round(s.sh * k)); let o = _fb.get(v);
   if (!o || o.w !== w || o.h !== h) { o = { w, h, a: mkCanvas(w, h), b: mkCanvas(w, h), out: mkCanvas(w, h), t: -1, at: 0, iv: 0 }; _fb.set(v, o); }
-  if (!v._fbcb && v.requestVideoFrameCallback) { v._fbn = 0; const tick = () => { v._fbn++; try { v.requestVideoFrameCallback(tick); } catch (e) { } }; try { v.requestVideoFrameCallback(tick); v._fbcb = 1; } catch (e) { } }
-  const now = performance.now(), ct = v._fbcb ? v._fbn : v.currentTime, ag = o.a.getContext('2d'), bg = o.b.getContext('2d');
+  if (!v._fbcb && v.requestVideoFrameCallback) { v._fbn = 0; const tick = () => { v._fbn++; v._fbAt = performance.now(); try { v.requestVideoFrameCallback(tick); } catch (e) { } }; try { v.requestVideoFrameCallback(tick); v._fbcb = 1; } catch (e) { } }
+  /* Ver 0.72: 화면이 꺼지면 새 장면 알림(requestVideoFrameCallback)이 멈추므로, 0.2초 넘게 소식이 없으면 재생 시각으로 새 장면을 알아챈다 */
+  const now = performance.now(), ct = v._fbcb && now - (v._fbAt || 0) < 200 ? v._fbn : 'c' + v.currentTime, ag = o.a.getContext('2d'), bg = o.b.getContext('2d');
   if (ct !== o.t) { const jump = o.t < 0 || Math.abs(v.currentTime - (o.ct || 0)) > .4; o.ct = v.currentTime; try { if (jump) { bg.drawImage(v, 0, 0, w, h); ag.drawImage(o.b, 0, 0); o.iv = 0; } else { ag.drawImage(o.b, 0, 0); bg.drawImage(v, 0, 0, w, h); const d = now - o.at; o.iv = o.iv ? o.iv * .6 + d * .4 : d; } } catch (e) { return v; } o.t = ct; o.at = now; }
   const f = o.iv ? Math.min(1, (now - o.at) / Math.max(16, o.iv)) : 1, g = o.out.getContext('2d'); g.globalAlpha = 1; g.drawImage(o.a, 0, 0); g.globalAlpha = f; g.drawImage(o.b, 0, 0); g.globalAlpha = 1; return o.out; }
 function makeFrameDrawer(plan, opt) {
@@ -278,7 +279,7 @@ async function recordPlan(plan, opt, ctl, AC, liveCanvas) {
   let dest = null, music = null, origBus = null;
   if (AC) { dest = AC.createMediaStreamDestination(); origBus = AC.createGain(); origBus.gain.value = opt.origVol; origBus.connect(dest);
     for (const s of plan.segs) if (s.kind === 'video' && s.el) { const v = s.el; if (!v._src) { try { v._src = AC.createMediaElementSource(v); v._g = AC.createGain(); v._g.gain.value = 0; v._src.connect(v._g); } catch (e) { v._src = null; } } if (v._g) { try { v._g.disconnect(); } catch (e) { } v._g.connect(origBus); v._g.gain.value = 0; } }
-    if (opt.musicBuf) { music = AC.createBufferSource(); music.buffer = opt.musicBuf; const mg = AC.createGain(); mg.gain.value = opt.musicVol; music.connect(mg); mg.connect(dest); if (opt.musicBuf.duration < plan.total) music.loop = true; } }
+    if (opt.musicBuf) { music = AC.createBufferSource(); music.buffer = opt.musicBuf; const mg = AC.createGain(); mg.gain.value = opt.musicVol; music.connect(mg); mg.connect(dest); music._mg = mg; if (opt.musicBuf.duration < plan.total) music.loop = true; } }
   const tracks = [...vstream.getVideoTracks()]; if (dest) tracks.push(...dest.stream.getAudioTracks());
   const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: opt.br, audioBitsPerSecond: 160000 });
   const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -298,13 +299,23 @@ async function recordPlan(plan, opt, ctl, AC, liveCanvas) {
   draw(g, 0);
   rec.start(500);
   if (useAC) { t0 = AC.currentTime + .05; if (music) music.start(t0); } else { t0 = performance.now() / 1000; if (music) music.start(); }
+  if (music && opt.musicFade) { /* Ver 0.73: 되풀이 음악은 녹화할 때 처음 0.3초 커지고 마지막 2초 작아지게 */ const a = useAC ? t0 : AC.currentTime, v = opt.musicVol, g = music._mg.gain, T = plan.total;
+    try { g.setValueAtTime(0.0001, a); g.linearRampToValueAtTime(v, a + .3); g.setValueAtTime(v, a + Math.max(.4, T - 2)); g.linearRampToValueAtTime(0.0001, a + T + .1); } catch (e) { } }
   let lastSample = -1, best = -1, thumb = mkCanvas(W, H), thumbG = thumb.getContext('2d'), probe = mkCanvas(24, 24), pg = probe.getContext('2d', { willReadFrequently: true });
   let wasPaused = false, firstShot = false;
+  /* Ver 0.72 (화면이 꺼져도 계속 만들기): 화면이 꺼지면 화면 그리기 신호(requestAnimationFrame)가 멈춥니다.
+     그 신호가 0.034초 안에 오지 않으면 시계(setTimeout)로 다음 장면을 그려, 화면이 꺼져 있어도 초당 약 30장씩 계속 만듭니다. */
+  let schCur = null, schRaf = false, schTid = 0;
+  const schRun = () => { const f = schCur; schCur = null; clearTimeout(schTid); if (f) f(); };
+  const sched = (fn) => { schCur = fn; if (!schRaf) { schRaf = true; requestAnimationFrame(() => { schRaf = false; schRun(); }); } clearTimeout(schTid); schTid = setTimeout(schRun, 34); };
+  /* 모바일 폰이 앱을 아주 멈춰 1.5초 넘게 장면을 못 그렸으면(영상이 그만큼 멈춰 보임) 적어 두었다가, 다 만든 뒤 저절로 다시 만듭니다 */
+  let lastWall = performance.now(); ctl.stallSec = 0;
   await new Promise((resolve) => {
     const tick = () => {
       if (ctl.stop) { resolve(); return; }
+      { const w = performance.now(), gap = w - lastWall; lastWall = w; if (!ctl.paused && !wasPaused && gap > 1500) ctl.stallSec += gap / 1000; }
       if (ctl.paused) { if (!wasPaused) { wasPaused = true; pauseAt = performance.now() / 1000; try { rec.pause(); } catch (e) { } if (useAC) AC.suspend(); const s = segs[active]; if (s && s.kind === 'video') s.el.pause(); }
-        requestAnimationFrame(tick); return; }
+        sched(tick); return; }
       if (wasPaused) { wasPaused = false; if (!useAC) pausedAcc += performance.now() / 1000 - pauseAt; else AC.resume(); try { rec.resume(); } catch (e) { } const s = segs[active]; if (s && s.kind === 'video') s.el.play().catch(() => { }); }
       const t = Math.min(now(), plan.total);
       const si = segs.findIndex(s => t >= s.t0 && t < s.t0 + s.dur);
@@ -318,9 +329,9 @@ async function recordPlan(plan, opt, ctl, AC, liveCanvas) {
         if (wantT >= 0) { if (!firstShot && t >= wantT) { firstShot = true; thumbG.drawImage(cv, 0, 0); } } else if (score > best) { best = score; thumbG.drawImage(cv, 0, 0); } }
       ctl.onProg && ctl.onProg(t / plan.total, si);
       if (t >= plan.total) { resolve(); return; }
-      requestAnimationFrame(tick);
+      sched(tick);
     };
-    requestAnimationFrame(tick);
+    sched(tick);
   });
   for (let i = 0; i < segs.length; i++) if (segs[i].kind === 'video') { segs[i].el.pause(); vg(segs[i].el, 0); }
   try { if (music) music.stop(); } catch (e) { }

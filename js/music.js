@@ -42,7 +42,8 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
 /* style = MUSIC[i] 배열, len 초, seed 숫자. 결과: AudioBuffer */
-async function makeMusic(style, len, seed, sampleRate) {
+async function makeMusic(style, len, seed, sampleRate, O) {
+  O = O || {}; // Ver 0.73: O.genEnd = 이 시각까지만 음표를 넣음(되풀이용), O.noFade = 처음·끝 커지고 작아지기 빼기, O.onProg(0~1), O.prog = 진행 알림을 몇 번
   let [name, bpm, cs, ls, prog, cInst, cPat, bInst, bPat, drum, lInst, dens, swing, meter, sev, key, rev, fx] = style;
   // Ver0.14 (지시 14): 같은 스타일이라도 곡 번호(seed)마다 다른 곡: 조·화음 진행·가락 밀도를 바꾼다 (빠르기는 그대로, 박자 맞추기 유지)
   // Ver0.24 (지시 24): 곡 번호를 무작위로 받아 같은 풍 안에서 조·화음 순서·가락 밀도를 고루 바꾼다
@@ -58,8 +59,9 @@ async function makeMusic(style, len, seed, sampleRate) {
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
   master.connect(comp); comp.connect(ac.destination);
   // 처음 0.3초 커지고 마지막 2초 작아지기
-  master.gain.setValueAtTime(0.0001, 0); master.gain.linearRampToValueAtTime(0.9, 0.3);
-  master.gain.setValueAtTime(0.9, Math.max(0.4, len - 2)); master.gain.linearRampToValueAtTime(0.0001, len + 0.1);
+  if (!O.noFade) { master.gain.setValueAtTime(0.0001, 0); master.gain.linearRampToValueAtTime(0.9, 0.3);
+  master.gain.setValueAtTime(0.9, Math.max(0.4, len - 2)); master.gain.linearRampToValueAtTime(0.0001, len + 0.1); }
+  const genEnd = O.genEnd || total;
   // 울림(리버브)
   const conv = ac.createConvolver(); const irl = Math.floor(sr * 2.2), ir = ac.createBuffer(2, irl, sr);
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < irl; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / irl, 3); }
@@ -127,7 +129,7 @@ async function makeMusic(style, len, seed, sampleRate) {
   let li = Math.floor(leadNotes.length / 2);
 
   for (let b = 0; b < bars; b++) {
-    const t0 = b * bar; if (t0 > total) break;
+    const t0 = b * bar; if (t0 > total || t0 >= genEnd - 1e-6) break;
     const deg = prog[b % prog.length], tones = cv(deg), root = bassRoot(deg);
     // 화음
     const C = (s, l, mode) => { const t = t0 + st(s), d = l * sd; if (mode === 'arp') return; tones.forEach((m, j) => note(cInst, t + (cPat === 'strum' ? j * .012 : 0), m, d, .55 + R() * .1, chordBus)); };
@@ -174,8 +176,24 @@ async function makeMusic(style, len, seed, sampleRate) {
     }
   }
   // 덧소리: 판 긁는 소리, 빗소리
-  if (fx === 'crackle') for (let t = 0; t < total; t += .05 + R() * .25) noise(t, .006, 'highpass', 3000, .7, .08 + R() * .1, master);
+  if (fx === 'crackle') for (let t = 0; t < genEnd; t += .05 + R() * .25) noise(t, .006, 'highpass', 3000, .7, .08 + R() * .1, master);
   if (fx === 'rain') { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const b = lp(1400), g = ac.createGain(); g.gain.value = .06; s.connect(b); b.connect(g); g.connect(master); s.start(0); s.stop(total); }
+  if (O.onProg && ac.suspend) { const n = O.prog || 10; for (let k = 1; k < n; k++) { const at = Math.floor(total * k / n * sr / 128) * 128 / sr; try { ac.suspend(at).then(() => { try { O.onProg(k / n); } catch (e) { } ac.resume(); }); } catch (e) { } } }
   return ac.startRendering();
 }
-if (typeof module !== 'undefined') module.exports = { makeMusic };
+/* Ver 0.73 (2026-12-26): 긴 영상(최대 240초)도 음악을 몇 초 안에 만든다.
+   예전에는 영상 길이만큼 곡 전체를 한 번에 만들어, 길수록 훨씬 느려졌다 (모바일 폰에서 수 분~십여 분, 그동안 % 멈춤).
+   이제는 8마디(약 15~25초) 한 마디 묶음을 만들어 끝 울림을 앞에 이어 붙여 이음매 없이 되풀이한다.
+   처음 커지기·끝 작아지기는 녹화할 때 따로 한다 (recordPlan opt.musicFade). 돌려주는 값: { buf, loop } */
+function musicBarSec(style) { const bpm = style[1], meter = style[13]; return 60 / bpm / 4 * (meter === 3 ? 12 : 16); }
+async function makeMusicFast(style, len, seed, sampleRate, O) {
+  O = O || {}; const sr = sampleRate || 44100, bar = musicBarSec(style), plen = (style[4] || [1]).length;
+  let nb = 8; while (nb % plen) nb++; // 화음 진행이 마디 묶음 안에서 딱 맞게 끝나도록
+  const loopSec = nb * bar;
+  if (len <= loopSec + 6) return { buf: await makeMusic(style, len, seed, sr, O), loop: false };
+  const TAIL = 3, raw = await makeMusic(style, loopSec + TAIL - 0.6, seed, sr, Object.assign({}, O, { genEnd: loopSec, noFade: true }));
+  const n = Math.round(loopSec * sr), out = new AudioBuffer({ numberOfChannels: raw.numberOfChannels, length: n, sampleRate: sr });
+  for (let ch = 0; ch < raw.numberOfChannels; ch++) { const d = raw.getChannelData(ch), o = out.getChannelData(ch); o.set(d.subarray(0, n)); for (let i = n; i < d.length && i - n < n; i++) o[i - n] += d[i]; }
+  return { buf: out, loop: true };
+}
+if (typeof module !== 'undefined') module.exports = { makeMusic, makeMusicFast };

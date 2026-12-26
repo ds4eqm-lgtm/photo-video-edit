@@ -39,7 +39,11 @@ $('#tipCp').onclick = () => copyText($('#tipT').textContent + '\n' + $('#tipD').
 
 /* ---------- 지금 하는 일 (이름 + 단계 + 막대 + %) ---------- */
 const JOB = { name: '', stage: '', pct: 0, next: '', t0: 0 };
-function job(name, stage, pct, next) { if (name != null) { if (name !== JOB.name) JOB.t0 = Date.now(); JOB.name = name; } if (stage != null) JOB.stage = stage; if (pct != null) JOB.pct = pct; if (next != null) JOB.next = next; drawJob(); }
+function job(name, stage, pct, next) { if (name != null) { if (name !== JOB.name) JOB.t0 = Date.now(); JOB.name = name; } if (stage != null) JOB.stage = stage; if (pct != null) JOB.pct = pct; if (next != null) JOB.next = next; drawJob(); 
+  bgNote(); }
+/* Ver 0.72: 화면이 꺼져도 만드는 동안 모바일 폰 알림 줄에 '지금 하는 일 · N%'를 띄운다 (앱판 0.72 이상) */
+let bgNoteAt = 0, bgNoteTx = '';
+function bgNote(force) { try { if (!window.PVEApp || !PVEApp.bgProg || !ctl) return; const tx = (JOB.name || '') + (JOB.stage ? ' · ' + JOB.stage : ''), now = Date.now(); if (!force && (now - bgNoteAt < 1000 || tx === bgNoteTx)) return; bgNoteAt = now; bgNoteTx = tx; PVEApp.bgProg(tx, Math.round(Math.max(0, Math.min(100, JOB.pct || 0)))); } catch (e) { } }
 function drawJob() {
   const n = JOB.name;
   $('#jobT').textContent = n ? '지금 하는 일: ' + n + (JOB.stage ? ' · 지금 단계: ' + JOB.stage : '') : '지금 하는 일: 없음 (기다리는 중)';
@@ -433,16 +437,22 @@ $('#bMake').onclick = () => {
 $('#jPause').onclick = () => { if (!ctl) return; ctl.paused = !ctl.paused; if (APP && APP.keepScreen) APP.keepScreen(!ctl.paused); drawJob(); };
 $('#jStop').onclick = () => { if (!ctl) return; ctl.stop = true; ctl.paused = false; toast('만들기를 그만둡니다. 원본은 그대로입니다.'); };
 document.addEventListener('visibilitychange', () => { if (!ctl || ctl.done || !ctl.recording) return;
+  /* 앱판 0.72 이상은 화면이 꺼져도 화면을 '보이는 중'으로 두어 여기로 오지 않는다. 그래도 숨겨지면(브라우저·예전 앱판) 영상이 망가지지 않게 잠깐 멈췄다가 다시 켜지면 이어 간다 */
   if (document.hidden && !ctl.paused) { ctl.paused = true; ctl.autoPaused = true; drawJob(); }
-  else if (!document.hidden && ctl.autoPaused) { ctl.autoPaused = false; ctl.paused = false; drawJob(); toast('화면이 다시 켜져서 이어서 만듭니다'); } });
+  else if (!document.hidden && ctl.autoPaused) { ctl.autoPaused = false; ctl.paused = false; drawJob(); toast('화면이 다시 켜져서 이어서 만듭니다. (브라우저에서는 화면이 꺼지면 멈춥니다. 모바일 폰 앱판은 화면이 꺼져도 계속 만듭니다)', 9000); } });
 let wakeLock = null;
-async function keepAwake(on) { try { if (APP && APP.keepScreen) APP.keepScreen(!!on); if (on && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) { } }
+/* Ver 0.72 (2026-12-26 대표님 지시): 화면이 꺼지거나 다른 앱으로 가도 만들기를 멈추지 않는다.
+   앱판(0.72 이상)이 '만드는 중' 알림을 띄우고(포그라운드 서비스) CPU가 잠들지 않게 붙잡으며, 화면이 꺼져도 편집 화면을 '보이는 중'으로 둔다. */
+const BGOK = !!(APP && APP.bgWork);
+function bgWork(on) { try { if (BGOK) APP.bgWork(!!on, JOB.name || '사진·동영상 만들기'); } catch (e) { } }
+async function keepAwake(on) { bgWork(on); try { if (APP && APP.keepScreen) APP.keepScreen(!!on); if (on && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) { } }
 async function loadFonts(capSt) { if (!document.fonts) return; const fams = new Set([capSt.f, 'Noto Sans KR', 'Nanum Myeongjo', 'Nanum Pen Script', 'Nanum Gothic Coding']); const sample = '가나다 맛집 ABC 123';
   await Promise.race([Promise.all([...fams].map(f => document.fonts.load('700 40px "' + f + '"', sample).catch(() => { }))), new Promise(r => setTimeout(r, 4000))]); }
 
 async function runJob(j) {
   const { tab, list, T } = j, label = j.label; ctl = { paused: false, stop: false, done: false }; drawJob();
-  await keepAwake(true);
+  try { localStorage.setItem('pveRun', JSON.stringify({ label, at: Date.now(), n: list.length })); } catch (e) { }
+  JOB.name = label; await keepAwake(true);
   const stamp = new Date(), ymd = stamp.getFullYear() + String(stamp.getMonth() + 1).padStart(2, '0') + String(stamp.getDate()).padStart(2, '0') + '_' + String(stamp.getHours()).padStart(2, '0') + String(stamp.getMinutes()).padStart(2, '0');
   const base = (SHARED.shop.trim() || '자동편집').replace(/[\\/:*?"<>|]/g, '') + '_' + ymd, Q = QUALITY.find(q => q.id === T.q) || QUALITY[0];
   const out = { tab, files: [], video: null, thumb: null, photos: [], desc: descText(T, tab === 'video' ? 'video' : 'photo'), note: '' };
@@ -467,12 +477,21 @@ async function runJob(j) {
       buildCaps(plan, list, T);
       const p0 = wantPhotos ? 20 : 3;
       let musicBuf = null;
-      if (+T.mvol > 0) { job(label, '음악 만들기 (' + MUSIC[+T.mu][0] + ' 풍에서 지난번과 다른 곡을 무작위로, 저작권 걱정 없음)', p0); const L = Math.min(plan.total, 240); T.seed = newSeed(S[tab].seed); S[tab].seed = T.seed; saveSet(); musicBuf = await makeMusic(MUSIC[+T.mu], L, T.seed || 1, 44100); }
+      let musicLoop = false;
+      if (+T.mvol > 0) { /* Ver 0.73: 음악은 짧은 묶음을 만들어 되풀이 → 몇 초 안에 끝남, % 움직임, [■ 그만 만들기] 바로 들음, 60초 넘게 걸리면 음악 없이 다음 단계로 */
+        const mlab = '음악 만들기 (' + MUSIC[+T.mu][0] + ' 풍에서 지난번과 다른 곡을 무작위로, 저작권 걱정 없음)', mp = wantPhotos ? 5 : 3;
+        job(label, mlab + ' 0%', p0); const L = Math.min(plan.total, 240); T.seed = newSeed(S[tab].seed); S[tab].seed = T.seed; saveSet();
+        let fin = false; const mt0 = Date.now();
+        const work = makeMusicFast(MUSIC[+T.mu], L, T.seed || 1, 44100, { onProg: f => { if (!fin) job(label, mlab + ' ' + Math.round(f * 100) + '%', p0 + f * mp); } }).catch(e => { console.error(e); return null; });
+        const guard = new Promise(r => { const iv = setInterval(() => { if (fin) { clearInterval(iv); return; } if (ctl.stop) { clearInterval(iv); r('stop'); } else if (Date.now() - mt0 > 60000) { clearInterval(iv); r('slow'); } }, 200); });
+        const got = await Promise.race([work, guard]); fin = true;
+        if (got && got.buf) { musicBuf = got.buf; musicLoop = got.loop; job(label, mlab + ' 100%', p0 + mp); }
+        else if (got === 'slow' || got === null) toast('음악 만들기가 1분 넘게 걸려(또는 실패해) 음악 없이 다음 단계로 넘어갑니다. 원래 소리·문구는 그대로 들어갑니다.', 10000); }
       const live = $('#live'); live.style.display = 'block';
       const mime = pickMime();
       ctl.recording = true;
       const r = await recordPlan(plan, { fit: T.fit, look, vs, cap, grade, capBig: ageBig(T), title: SHARED.shop.trim() || '오늘의 기록', sub: splitKw(SHARED.kw).slice(0, 3).join(' · '), credits: creditLines(T),
-        musicBuf, musicVol: +T.mvol, origVol: tab === 'video' ? +T.osnd : 0, br: Q.br, mime, thumbAt: T.thumbAt || 'auto' },
+        musicBuf, musicFade: musicLoop, musicVol: +T.mvol, origVol: tab === 'video' ? +T.osnd : 0, br: Q.br, mime, thumbAt: T.thumbAt || 'auto' },
         Object.assign(ctl, { onProg: (f, si) => { const seg = plan.segs[si]; const st = si < 0 ? '영화관 오프닝' : si >= plan.segs.length ? '엔딩 크레딧' : (seg ? (seg.clip + 1) + '번째 ' + (tab === 'video' ? '영상' : '사진') + (seg.slow || seg.rate < 1 ? ' (슬로우)' : '') + ' / 전체 ' + list.length : '');
           job(label, st + ' · ' + Math.round(f * plan.total) + '초 / ' + Math.round(plan.total) + '초', p0 + f * (95 - p0)); } }), AC, live);
       ctl.recording = false; live.style.display = 'none';
@@ -481,13 +500,29 @@ async function runJob(j) {
         job(label, '썸네일 만들기', 97); const th = makeThumb(r.thumb, W, H, SHARED.shop.trim(), splitKw(SHARED.kw)[0] || '', cap); const tb = await new Promise(rr => th.toBlob(rr, 'image/jpeg', .92));
         out.thumb = { blob: tb, name: base + '_썸네일.jpg', url: URL.createObjectURL(tb) }; }
     }
-    if (ctl.stop) { toast('만들기를 그만뒀습니다. 원본은 그대로입니다.'); }
-    else { job(label, '끝', 100); RESULT[tab] = out; if (TAB !== tab) { TAB = tab; showTab(); } else showResult(); toast('다 만들었습니다! 아래 ⑥에서 저장하거나 보내 주세요.' + (out.note ? ' ' + out.note : ''), 9000); try { $('#out').scrollIntoView({ behavior: 'smooth' }); } catch (e) { } }
+    const stall = ctl.stallSec || 0;
+    if (!ctl.stop && out.video && stall >= 1.5 && !j.redo) { /* Ver 0.72: 모바일 폰이 앱을 아주 멈춰 영상 일부가 멈춰 보이면, 망가진 것을 주지 않고 저절로 다시 만든다 */
+      toast('모바일 폰이 앱을 ' + stall.toFixed(1) + '초 동안 멈추게 해서 영상 일부가 멈춰 보일 수 있습니다. 저절로 처음부터 다시 만듭니다. (원본은 그대로)', 12000);
+      queue.unshift(Object.assign({}, j, { redo: 1, label: label + ' (다시 만들기)' })); }
+    else if (ctl.stop) { toast('만들기를 그만뒀습니다. 원본은 그대로입니다.'); }
+    else { job(label, '끝', 100); RESULT[tab] = out; out.at = Date.now(); if (stall >= 1.5) out.note = (out.note ? out.note + ' ' : '') + '만드는 동안 모바일 폰이 앱을 ' + stall.toFixed(1) + '초 멈추게 해서 그 부분이 멈춰 보일 수 있습니다.'; if (TAB !== tab) { TAB = tab; showTab(); } else showResult(); toast('다 만들었습니다! 아래 ⑥에서 저장하거나 보내 주세요.' + (out.note ? ' ' + out.note : ''), 9000); try { $('#out').scrollIntoView({ behavior: 'smooth' }); } catch (e) { } }
   } catch (e) { console.error(e); toast('만들지 못했습니다: ' + (e && e.message || e) + ' · 원본은 그대로입니다.', 12000); }
-  ctl.done = true; ctl = null; await keepAwake(false); idle();
+  /* Ver 0.72: 화면이 꺼진 동안(또는 다른 앱을 보는 동안) 다 만들었으면, 날아가지 않게 갤러리에 저절로 저장하고 알림으로 알려 준다 */
+  const doneOut = !ctl.stop && RESULT[tab] === out && out.at ? out : null;
+  let away = false; try { away = BGOK && APP.isAway && APP.isAway(); } catch (e) { }
+  if (doneOut && away && !queue.length) { JOB.name = '다 만든 것 갤러리에 저장'; try { await saveAll(doneOut, true); } catch (e) { } }
+  ctl.done = true; ctl = null;
+  try { localStorage.removeItem('pveRun'); } catch (e) { }
+  if (doneOut && BGOK && APP.bgDone && !queue.length) { try { APP.bgDone(doneOut.saved ? '다 만들어 갤러리(Movies·Pictures/자동편집)에 저장했습니다. 눌러서 보내기' : '다 만들었습니다. 눌러서 저장하거나 보내 주세요', allFiles(doneOut).map(f => f.name).join(', ')); } catch (e) { } }
+  await keepAwake(false); idle();
   if (queue.length) { const nx = queue.shift(); setTimeout(() => runJob(nx), 300); }
   else if (pendingUpd) setTimeout(() => doUpdate(pendingUpd), 1500);
 }
+/* Ver 0.72: 지난번 만들기가 끝나지 않고 앱이 꺼졌으면, 진짜 까닭(앱판이 안드로이드에게 물어본 것)을 알려 준다 */
+(function () { try { const r = JSON.parse(localStorage.getItem('pveRun') || 'null'); if (!r) return; localStorage.removeItem('pveRun');
+  let why = ''; try { why = window.PVEApp && PVEApp.lastExit ? PVEApp.lastExit() : ''; } catch (e) { }
+  const d = new Date(r.at), hm = d.getMonth() + 1 + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초';
+  setTimeout(() => toast('지난번 ' + hm + '에 시작한 "' + r.label + '"이 끝나기 전에 앱이 꺼졌습니다' + (why ? ' (까닭: ' + why + ')' : '') + '. 고른 사진·동영상은 앱이 꺼지면 다시 골라야 해서 이어 만들 수 없습니다. 다시 골라 [자동으로 만들기]를 눌러 주세요. 원본은 그대로입니다.', 20000), 1500); } catch (e) { } })();
 
 /* ---------- 결과 ---------- */
 function showResult() {
@@ -509,7 +544,7 @@ function dl(blob, name) { const a = document.createElement('a'); a.href = URL.cr
 async function appSave(f) { const id = APP.saveBegin(f.name, f.blob.type || 'application/octet-stream'); if (!id) throw new Error('저장 시작 실패');
   const CH = 768 * 1024; for (let o = 0; o < f.blob.size; o += CH) { const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(f.blob.slice(o, o + CH)); }); APP.saveChunk(id, b64); job(null, '저장: ' + f.name + ' ' + Math.round(o / f.blob.size * 100) + '%', null); }
   const uri = APP.saveEnd(id); if (!uri) throw new Error('저장 실패'); f.uri = uri; return uri; }
-async function saveAll(r, quiet) { const ok = await saveAll0(r, quiet); if (ok) r.saved = true; return ok; }
+async function saveAll(r, quiet) { const ok = await saveAll0(r, quiet); if (ok) r.saved = true; if (ok && pendingUpd && !ctl) setTimeout(() => { if (pendingUpd && !ctl) doUpdate(pendingUpd); }, 3000); return ok; }
 async function saveAll0(r, quiet) { const fs = allFiles(r); if (!fs.length) return false;
   if (APP) { job('모바일 폰 갤러리에 저장', '0 / ' + fs.length, 0); try { for (let i = 0; i < fs.length; i++) { if (!fs[i].uri) await appSave(fs[i]); job(null, (i + 1) + ' / ' + fs.length, (i + 1) / fs.length * 100); } } finally { idle(); }
     if (!quiet) toast('갤러리에 저장했습니다 (동영상: Movies/자동편집, 사진: Pictures/자동편집). 원본은 그대로입니다.', 8000); return true; }
@@ -684,7 +719,9 @@ function checkUpd(force) { if (!force && Date.now() - updAt < 10 * 60000) return
 /* 0.63 잠금(관리자 확인) 창의 비밀번호 칸은 적는 중으로 보지 않음 → 잠금 화면에서도 저절로 업데이트 */
 const busyTyping = () => { const a = document.activeElement; if (a && a.closest && a.closest('.alk-bg')) return false; return a && /INPUT|TEXTAREA/.test(a.tagName) && a.value; };
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd && !ctl && !busyTyping()) doUpdate(pendingUpd); }, 800));
-async function doUpdate(v) { if (ctl) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
+/* Ver 0.72: 다 만들고 아직 저장하지 않은 결과(30분 안)가 있으면 새 판으로 바꾸지 않고 기다린다 (바꾸면 만든 영상이 날아감) */
+const freshUnsaved = () => Object.keys(RESULT).some(k => RESULT[k] && !RESULT[k].saved && Date.now() - (RESULT[k].at || 0) < 30 * 60000);
+async function doUpdate(v) { if (ctl || freshUnsaved()) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
   const box = $('#upd'), T = $('#updT'), B = $('#updB'), Sx = $('#updS'); box.style.display = 'flex';
   const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/render.js', 'js/app.js', 'js/ex.js', 'manifest.json'];
   try { for (let i = 0; i < files.length; i++) { T.textContent = '① 새 판(Ver ' + v + ') 받는 중 ' + Math.round(i / files.length * 100) + '%'; B.style.width = (i / files.length * 100) + '%'; await fetch(files[i] + (files[i].indexOf('js/') === 0 ? '?v=' + v.replace('.', '') : ''), { cache: 'reload' }).catch(() => { }); } } catch (e) { }
@@ -738,7 +775,7 @@ if (APP) { $('#bApk').classList.add('hide'); }
 applyLabels(); showTab(); drawJob();
 const fixTop = () => { $('#job').style.top = $('.top').offsetHeight + 'px'; }; fixTop(); addEventListener('resize', fixTop); setTimeout(fixTop, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !APP) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
-window.PVE = { ITEMS, S, SHARED, planVideo, planPhotos, buildCaps, outSize, addFiles, runJob, RESULT, get ctl() { return ctl; } };
+window.PVE = { ITEMS, S, SHARED, planVideo, planPhotos, buildCaps, outSize, addFiles, runJob, RESULT, get ctl() { return ctl; }, get busy() { return !!ctl || freshUnsaved(); } };
 
 /* ===== 말로 넣기 (Ver0.7, 지시 7): 키워드·가게 이름·올릴 글을 음성으로 ===== */
 const MIC = { rec: null, field: '', btn: null, base: '' };

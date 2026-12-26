@@ -396,7 +396,7 @@ window.BTNPLACE={run:run,moved:function(){return moved},ver:4};
 </head>
 <body>
 <header class="top">
-  <span id="ver">Ver 0.71</span>
+  <span id="ver">Ver 0.73</span>
   <b id="ttl" data-lbl="title">사진·동영상 자동 편집</b>
   <span id="trBtns"><button id="bInst" data-tip="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄(홈 화면 아래 줄) 고정 · 바탕화면(홈 화면) 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 필름 아이콘으로 바꿉니다. 앱판에서도 됩니다.">📌 바탕화면 바로가기</button><button id="bUpd" data-tip="지금 바로 새 판이 있는지 확인합니다. 있으면 ① 받기 N% → ② 설치 N%로 바로 바꾸고, 없으면 &quot;최신판입니다&quot;라고 알려 드립니다. 고른 설정·이름은 그대로 남습니다. (누르지 않아도 켤 때마다 저절로 확인합니다)">⟳ 업데이트</button></span><button id="bClose" data-tip="프로그램을 닫습니다. 만들던 것이 있으면 먼저 알려 드립니다." style="margin-right:6px">✕ 앱 닫기</button>
   <div id="online"></div>
@@ -481,7 +481,7 @@ window.BTNPLACE={run:run,moved:function(){return moved},ver:4};
       <label class="f v-only"><span data-lbl="fSt">움직임 없는 장면 (기다리는 장면)</span><select id="still" data-tip="카메라 앞에 아무 움직임이 없는 기다리는 장면(물건이 오기 전, 사람이 없을 때, 비상 깜빡이만 켜고 서 있는 트럭 등)을 완성 영상에 넣을지 정합니다. 빼기를 고르면 깜빡이·불빛 변화는 움직임으로 치지 않고, 서 있는 장면은 완성 길이에 맞춰 아주 짧게(30초면 1.5초, 최대 10초)만 넣습니다. 원본은 그대로입니다."><option value="1">빼기 (움직이는 곳만 쓰기)</option><option value="0">그대로 두기</option></select></label>
       <label class="f v-only"><span data-lbl="fOs">원래 동영상 소리</span><select id="osnd"><option value="0">끄기 (음악만)</option><option value="0.35">작게</option><option value="0.8">보통</option><option value="1.2">크게</option></select></label>
       <label class="f v-only"><span data-lbl="fTh">썸네일 장면</span><select id="thumbAt"><option value="auto">자동 (밝고 또렷한 장면)</option><option value="first">첫 장면</option><option value="mid">가운데 장면</option><option value="last">마지막 장면</option></select></label>
-      <label class="f p-only hide"><span data-lbl="fPer">사진 한 장 보여 주는 시간</span><select id="per"><option value="2">2초</option><option value="3">3초</option><option value="4">4초</option><option value="5">5초</option><option value="6">6초</option></select></label>
+      <label class="f p-only hide"><span data-lbl="fPer">사진 한 장 보여 주는 시간</span><select id="per"><option value="1">1초</option><option value="2">2초</option><option value="3">3초</option><option value="4">4초</option><option value="5">5초</option><option value="6">6초</option></select></label>
       <label class="f p-only hide"><span data-lbl="fKb">사진 움직임 (슬로우 느낌)</span><select id="kb"><option value="ai">🤖 AI가 알아서 (좋은 사진은 천천히 오래)</option><option value="normal">보통 (천천히 확대)</option><option value="slow">슬로우 (아주 천천히)</option><option value="vslow">더 슬로우 (거의 멈춘 듯)</option><option value="none">움직이지 않기</option></select></label>
       <label class="f p-only hide"><span data-lbl="fOut">만들 것</span><select id="pout"><option value="both">꾸민 사진 + 슬라이드 동영상</option><option value="photos">꾸민 사진만 (장마다 새 파일)</option><option value="video">슬라이드 동영상만</option></select></label>
       <label class="f p-only hide"><span data-lbl="fWm">꾸민 사진 구석에 가게 이름</span><select id="wm"><option value="1">넣기</option><option value="0">넣지 않기</option></select></label>
@@ -550,20 +550,20 @@ window.BTNPLACE={run:run,moved:function(){return moved},ver:4};
 <div id="sheet"><div id="sbox"></div></div>
 <div id="menu"></div>
 <div id="upd"><div class="bx"><div id="updT" style="font-size:18px;font-weight:800">새 판으로 바꾸는 중</div><div class="bar" style="margin-top:12px"><i id="updB"></i></div><div id="updS" class="note" style="color:#d6cfc7"></div></div></div>
-<script src="samples/samples.js?v=69"></script>
-<script src="js/vnum.js?v=69"></script>
-<script src="js/data.js?v=69"></script>
-<script src="js/sense.js?v=69"></script>
-<script src="js/music.js?v=69"></script>
-<script src="js/opening.js?v=69"></script>
-<script src="js/render.js?v=69"></script>
-<script src="js/app.js?v=69"></script>
-<script src="js/ex.js?v=69"></script>
-<script src="js/admlock.js?v=69"></script>
+<script src="samples/samples.js?v=073"></script>
+<script src="js/vnum.js?v=073"></script>
+<script src="js/data.js?v=073"></script>
+<script src="js/sense.js?v=073"></script>
+<script src="js/music.js?v=073"></script>
+<script src="js/opening.js?v=073"></script>
+<script src="js/render.js?v=073"></script>
+<script src="js/app.js?v=073"></script>
+<script src="js/ex.js?v=073"></script>
+<script src="js/admlock.js?v=073"></script>
 <script>/* 0.55 관리자 비밀번호 (지침 43·44): 설정에서 켜면 프로그램을 열 때 비밀번호 두 번(또는 지문) */
 ADMLOCK.init({name:'사진·동영상 자동 편집',ns:'pve',toast:(t,ms)=>toast(t,ms),get:()=>{try{return JSON.parse(localStorage.getItem('pve_adm')||'null')}catch(e){return null}},put:v=>{v?localStorage.setItem('pve_adm',JSON.stringify(v)):localStorage.removeItem('pve_adm')}});
 document.getElementById('bAdm').addEventListener('click',()=>ADMLOCK.open());</script>
-<script src="js/hist.js?v=69"></script>
+<script src="js/hist.js?v=073"></script>
 <script>/* 0.58 고친 이력 (지침 50): 설정·문구·칸 이름을 바꿀 때마다 누가·언제(초까지)·전→후, [↶ 직전 취소], [📜 고친 이력]에서 되돌리기
    0.59~0.61 (지침 51·52·53): [◀ 뒤로 되돌리기][앞으로 되돌리기 ▶] 두 방향, 알림·미리 보기·이력 연월일 시분초 (공통 hist.js) */
 (function(){
