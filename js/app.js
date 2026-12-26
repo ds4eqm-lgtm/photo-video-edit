@@ -59,8 +59,8 @@ function idle() { JOB.name = ''; JOB.stage = ''; JOB.pct = 0; JOB.next = ''; dra
 
 /* ---------- 상태 ---------- */
 const DEF = {
-  video: { tone: 0, q: 'np', ar: '9:16', fit: 'blur', vs: 0, lo: 2, mu: 18, cap: 8, mvol: '0.7', len: 'auto', osnd: '0.35', thumbAt: 'auto', slowMode: 'ai', slowLen: '1', slowRate: '0.33', seed: 1, use: 'custom', beat: '1', hl: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all', still: '1' },
-  photo: { tone: 0, q: 'np', ar: 'orig', fit: 'blur', vs: 2, lo: 9, mu: 0, cap: 4, mvol: '0.7', per: '3', kb: 'full', pout: 'both', wm: '1', seed: 1, use: 'custom', beat: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all' },
+  video: { tone: 0, q: 'np', ar: '9:16', fit: 'blur', vs: 0, lo: 2, mu: 18, cap: 8, mvol: '0.7', len: 'auto', osnd: '0.35', thumbAt: 'auto', slowMode: 'ai', slowLen: '1', slowRate: '0.33', seed: 1, use: 'custom', beat: '1', hl: '1', kind: 'auto', pro: '1', pp: '1', open: '1', openCuts: '111', age: 'all', still: '1' },
+  photo: { tone: 0, q: 'np', ar: 'orig', fit: 'blur', vs: 2, lo: 9, mu: 0, cap: 4, mvol: '0.7', per: '3', kb: 'full', pout: 'both', wm: '1', seed: 1, use: 'custom', beat: '1', kind: 'auto', pro: '1', pp: '1', open: '1', openCuts: '111', age: 'all' },
 };
 let S = ld('set', null) || {}; for (const k of ['video', 'photo']) S[k] = Object.assign({}, DEF[k], S[k] || {});
 function applyUse(tab, id) { const u = USES.find(x => x.id === id); if (!u) return; S[tab].use = id; const pr = tab === 'video' ? u.v : u.p; if (pr) Object.assign(S[tab], pr); }
@@ -90,7 +90,7 @@ fillSel('fit', FIT, x => x.id, x => x.n);
 fillSel('slowMode', SLOW_MODE, x => x[0], x => x[1]);
 fillSel('slowLen', SLOW_LEN, x => x[0], x => x[1]);
 fillSel('slowRate', SLOW_RATE, x => x[0], x => x[1]);
-const TAB_FIELDS = ['use', 'beat', 'hl', 'kind', 'pro', 'tone', 'q', 'ar', 'fit', 'vs', 'lo', 'mu', 'cap', 'mvol', 'len', 'still', 'osnd', 'thumbAt', 'slowMode', 'slowLen', 'slowRate', 'per', 'kb', 'pout', 'wm'];
+const TAB_FIELDS = ['use', 'beat', 'hl', 'kind', 'pro', 'pp', 'tone', 'q', 'ar', 'fit', 'vs', 'lo', 'mu', 'cap', 'mvol', 'len', 'still', 'osnd', 'thumbAt', 'slowMode', 'slowLen', 'slowRate', 'per', 'kb', 'pout', 'wm'];
 function useWhy() { const u = USES.find(x => x.id === S[TAB].use); $('#useWhy').textContent = u && u.why ? '맞춘 내용: ' + u.why + ' 아래에서 바꾸면 "직접 고르기"가 됩니다.' : '화질·모양·길이를 아래에서 직접 고릅니다.'; }
 function slowChips() { const m = S.video.slowMode; document.querySelectorAll('#slowQ button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); $('.slowbox').classList.toggle('off', m === 'off'); }
 function showTab() {
@@ -512,13 +512,20 @@ async function runJob(j) {
     const cap = CAPS[+T.cap][1], look = LOOKS[+T.lo][1], vs = VSTYLES[+T.vs][1], grade = T.pro === '1' ? KINDS[kindNow(tab)].grade : null;
     job(label, '글꼴 준비', 1); await loadFonts(cap);
     const wantVideo = tab === 'video' || T.pout !== 'photos', wantPhotos = tab === 'photo' && T.pout !== 'video';
+    /* Ver 0.80 인물 돋보이게: 사진마다 한 번만 사람을 찾아 효과를 입혀 두고(같은 사진은 다시 안 함), 꾸민 사진·영상 모두 그것을 쓴다 */
+    const ppL = +(T.pp || 0), ppMax = Math.max(Q.plong || 0, Q.long || 0), ppOf = it => it._pp && it._pp.canvas ? it._pp.canvas : it.el; let ppN = 0, ppFail = false;
+    if (ppL && tab === 'photo') { for (let i = 0; i < list.length; i++) { if (ctl.stop) break; const it = list[i]; if (it._pp && it._pp.key === ppL + '/' + ppMax) { if (it._pp.canvas) ppN++; continue; }
+        job(label, '인물 돋보이게 (사람 찾기) ' + (i + 1) + ' / ' + list.length, (i / list.length) * 5); const r = await PVEPERSON.photo(it.el, it.sw, it.sh, ppL, ppMax).catch(() => null);
+        if (!r) { ppFail = PVEPERSON.failed(); if (ppFail) break; continue; } it._pp = { key: ppL + '/' + ppMax, canvas: r.canvas || null, focus: r.focus || null }; if (r.canvas) ppN++; await new Promise(z => setTimeout(z, 0)); } }
+    if (ppFail) out.note = (out.note ? out.note + ' ' : '') + '인물 돋보이게 도구를 불러오지 못해(인터넷 연결 확인) 이번에는 찍은 그대로 만들었습니다.';
+    if (T.q === '4k') { const big = Math.max(...list.map(it => Math.max(it.sw || 0, it.sh || 0))); if (big && big < 3600) out.note = (out.note ? out.note + ' ' : '') + '알림: 고른 ' + (tab === 'video' ? '동영상' : '사진') + '의 긴 쪽이 ' + big + '픽셀이라 4K(3840픽셀)로 키워도 원본에 없던 잔무늬까지 생기지는 않습니다. 인물 또렷하게는 들어갔지만, 진짜 4K 선명함은 4K로 찍은 원본에서만 나옵니다.'; }
     if (wantPhotos) {
       for (let i = 0; i < list.length; i++) { if (ctl.stop) break; const it = list[i];
         job(label, '꾸민 사진 ' + (i + 1) + ' / ' + list.length, (i / list.length) * (wantVideo ? 20 : 95));
         let W, H; if (T.ar === 'orig') { const s = Math.min(1, Q.plong / Math.max(it.sw, it.sh)); W = Math.round(it.sw * s); H = Math.round(it.sh * s); }
         else { const A = ASPECT.find(a => a.id === T.ar); if (A.w >= A.h) { W = Q.plong; H = Math.round(Q.plong * A.h / A.w); } else { H = Q.plong; W = Math.round(Q.plong * A.w / A.h); } }
         const kws = splitKw(SHARED.kw), text = it.cap.trim() || (kws.length ? TONES[+T.tone][1](kws[i % kws.length]) : (i === 0 ? SHARED.shop.trim() : ''));
-        const c = decoratePhoto(it.el, it.sw, it.sh, W, H, T.fit, look, text, cap, T.wm === '1' ? SHARED.shop.trim() : '', grade);
+        const c = decoratePhoto(ppOf(it), it.sw, it.sh, W, H, T.fit, look, text, cap, T.wm === '1' ? SHARED.shop.trim() : '', grade);
         const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', Q.pq));
         out.photos.push({ blob, name: base + '_사진' + String(i + 1).padStart(2, '0') + '.jpg', url: URL.createObjectURL(blob) });
         await new Promise(r => setTimeout(r, 0)); }
@@ -527,6 +534,7 @@ async function runJob(j) {
       const { W, H } = outSize(T, list[0]);
       const plan = tab === 'video' ? planVideo(list, T, W, H) : planPhotos(list, T, W, H);
       buildCaps(plan, list, T);
+      if (tab === 'photo' && ppN) for (const sg of plan.segs) { const it = list[sg.clip]; if (sg.kind === 'image' && it && it._pp && it._pp.canvas) { sg.el = it._pp.canvas; if (it._pp.focus) sg.focus = it._pp.focus; } }
       const p0 = wantPhotos ? 20 : 3;
       let musicBuf = null;
       let musicLoop = false;
@@ -542,7 +550,7 @@ async function runJob(j) {
       const live = $('#live');
       const mime = pickMime();
       const ropt = { fit: T.fit, look, vs, cap, grade, capBig: ageBig(T), title: SHARED.shop.trim() || '오늘의 기록', sub: splitKw(SHARED.kw).slice(0, 3).join(' · '), credits: creditLines(T),
-        musicBuf, musicFade: musicLoop, musicVol: +T.mvol, origVol: tab === 'video' ? +T.osnd : 0, br: Q.br, mime, thumbAt: T.thumbAt || 'auto', fileOf: el => { const it = list.find(x => x.el === el); return it && it.file || null; } }, rctl = Object.assign(ctl, { onProg: (f, si) => { const seg = plan.segs[si]; const st = si < 0 ? '영화관 오프닝' : si >= plan.segs.length ? '엔딩 크레딧' : (seg ? (seg.clip + 1) + '번째 ' + (tab === 'video' ? '영상' : '사진') + (seg.slow || seg.rate < 1 ? ' (슬로우)' : '') + ' / 전체 ' + list.length : '');
+        musicBuf, musicFade: musicLoop, musicVol: +T.mvol, origVol: tab === 'video' ? +T.osnd : 0, br: Q.br, mime, thumbAt: T.thumbAt || 'auto', pp: tab === 'video' ? ppL : 0, fileOf: el => { const it = list.find(x => x.el === el); return it && it.file || null; } }, rctl = Object.assign(ctl, { onProg: (f, si) => { const seg = plan.segs[si]; const st = si < 0 ? '영화관 오프닝' : si >= plan.segs.length ? '엔딩 크레딧' : (seg ? (seg.clip + 1) + '번째 ' + (tab === 'video' ? '영상' : '사진') + (seg.slow || seg.rate < 1 ? ' (슬로우)' : '') + ' / 전체 ' + list.length : '');
           job(label, st + ' · ' + Math.round(f * plan.total) + '초 / ' + Math.round(plan.total) + '초', p0 + f * (95 - p0)); } });
       /* Ver 0.76·0.79: 사진 영상과 동영상 모두 하드웨어 인코더로 실제 시간을 기다리지 않고 빠르게 만든다. 안 되면 예전 방식 */
       let r = null, fastUsed = false; const fsup = await fastSupport(plan, ropt).catch(() => null);
@@ -790,7 +798,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd &&
 const freshUnsaved = () => Object.keys(RESULT).some(k => RESULT[k] && !RESULT[k].saved && Date.now() - (RESULT[k].at || 0) < 30 * 60000);
 async function doUpdate(v) { if (ctl || freshUnsaved() || (window.PVEGAL && PVEGAL.open)) { pendingUpd = v; return; } pendingUpd = null; if (!LIVE && !APP) { location.href = OFFICIAL; return; } UPDBLINK.on('bUpd', v, '지금 받아서 설치하는 중입니다.');
   const box = $('#upd'), T = $('#updT'), B = $('#updB'), Sx = $('#updS'); box.style.display = 'flex';
-  const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/mp4-muxer.js', 'js/fastvid.js', 'js/render.js', 'js/app.js', 'js/gal.js', 'js/ex.js', 'manifest.json'];
+  const files = ['index.html', 'js/data.js', 'js/sense.js', 'js/music.js', 'js/opening.js', 'js/mp4-muxer.js', 'js/fastvid.js', 'js/person.js', 'js/render.js', 'js/app.js', 'js/gal.js', 'js/ex.js', 'manifest.json'];
   try { for (let i = 0; i < files.length; i++) { T.textContent = '① 새 판(Ver ' + v + ') 받는 중 ' + Math.round(i / files.length * 100) + '%'; B.style.width = (i / files.length * 100) + '%'; await fetch(files[i] + (files[i].indexOf('js/') === 0 ? '?v=' + v.replace('.', '') : ''), { cache: 'reload' }).catch(() => { }); } } catch (e) { }
   T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 0%'; B.style.width = '0%';
   for (let p = 0; p <= 100; p += 20) { T.textContent = '① 새 판 100% 받음 ✔ → ② 설치 중 ' + p + '%'; B.style.width = p + '%'; await new Promise(r => setTimeout(r, 120)); }

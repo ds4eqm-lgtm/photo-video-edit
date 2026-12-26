@@ -419,7 +419,9 @@ async function renderFast(plan, opt, ctl, sup) {
       if (aenc.encodeQueueSize > 32) await new Promise(r => setTimeout(r, 0)); } }
   const N = Math.max(1, Math.round(plan.total * FAST_FPS)), dt = 1e6 / FAST_FPS;
   let lastSample = -1, best = -1, firstShot = false; const thumb = mkCanvas(W, H), thumbG = thumb.getContext('2d'), probe = mkCanvas(24, 24), pg = probe.getContext('2d', { willReadFrequently: true });
-  let lastYield = performance.now(), vr = { k: -1, r: null, s: null }; const vwatch = { t0: performance.now(), next: 6 };
+  /* Ver 0.80 인물 돋보이게: 동영상은 장면마다 사람을 찾아 효과 (도구를 못 불러오면 그대로) */
+  let pfx = null; if (sup.vid && opt.pp && typeof PVEPERSON !== 'undefined' && await PVEPERSON.load().catch(() => null)) pfx = PVEPERSON.frameFx();
+  let lastYield = performance.now(), vr = { k: -1, r: null, s: null }; const vwatch = { t0: performance.now(), next: 6, wnext: 4 };
   const vclose = () => { try { vr.r && vr.r.close(); } catch (e) { } if (vr.s) vr.s._fast = null; vr = { k: -1, r: null, s: null }; };
   try {
   for (let i = 0; i < N; i++) {
@@ -427,10 +429,10 @@ async function renderFast(plan, opt, ctl, sup) {
     while (ctl.paused && !ctl.stop) await new Promise(r => setTimeout(r, 200));
     const t = i / FAST_FPS;
     if (sup.vid) { /* Ver 0.79: 지금 장면이 동영상이면 그 시각의 원본 화면을 미리 풀어 둔다 */ const k = plan.segs.findIndex(x => t >= x.t0 && t < x.t0 + x.dur), s = plan.segs[k];
-      if (s && s.kind === 'video') { if (vr.k !== k) { vr.r && vr.r.close(); if (vr.s) vr.s._fast = null; const x = sup.vid.get(s.el); vr = { k, s, r: PVEMP4.segReader(x.f, x.t, s.start, s.start + s.src, s.sw, s.sh) }; }
-        s._fast = await vr.r.src(Math.min(s.start + s.src - .001, s.start + (t - s.t0) * s.rate), s.rate < .3); if (!s._fast) throw new Error('원본 화면을 풀지 못함'); }
+      if (s && s.kind === 'video') { if (vr.k !== k) { vr.r && vr.r.close(); if (vr.s) vr.s._fast = null; const x = sup.vid.get(s.el); vr = { k, s, r: PVEMP4.segReader(x.f, x.t, s.start, s.start + s.src, s.sw, s.sh) }; if (pfx) pfx.snap = true; }
+        s._fast = await vr.r.src(Math.min(s.start + s.src - .001, s.start + (t - s.t0) * s.rate), s.rate < .3); if (!s._fast) throw new Error('원본 화면을 풀지 못함'); if (pfx) s._fast = pfx.run(s._fast, opt.pp); }
       /* 지켜보기: 이 기기에서 빠르게 만들기가 오히려 실제 시간보다 오래 걸릴 것 같으면 (남은 시간 > 처음부터 실제 시간으로 다시 만드는 시간) 예전 방식으로 바꾼다 */
-      if (t >= vwatch.next) { vwatch.next = t + 10; const el = (performance.now() - vwatch.t0) / 1000, sp = t / Math.max(.001, el); if ((plan.total - t) / sp > plan.total * 1.05) throw new Error('slow'); } }
+      const wall = (performance.now() - vwatch.t0) / 1000; if (t >= vwatch.next || wall >= vwatch.wnext) { vwatch.next = t + 10; vwatch.wnext = wall + 4; const el = wall, sp = t / Math.max(.001, el); if ((plan.total - t) / sp > plan.total * 1.05 && !window.__pveNoWatch) throw new Error('slow'); } }
     const si = draw(g, t);
     if (si >= 0 && si < plan.segs.length && t - lastSample > .4) { lastSample = t; pg.drawImage(cv, 0, 0, 24, 24); const d = pg.getImageData(0, 0, 24, 24).data; let s = 0, s2 = 0; for (let k = 0; k < d.length; k += 4) { const y = (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255; s += y; s2 += y * y; }
       const n = d.length / 4, mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean)), score = sd * 1.5 - Math.abs(mean - .55);
