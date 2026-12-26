@@ -795,11 +795,12 @@ let pendingUpd = null, updAt = 0;
 function verNum(v) { const p = String(v).split('.'); return (parseInt(p[0], 10) || 0) * 1000 + (parseInt(p[1], 10) || 0); }
 function checkUpd(force) { if (!force && Date.now() - updAt < 10 * 60000) return; updAt = Date.now();
   fetch((LIVE ? location.origin + location.pathname.replace(/[^\/]*$/, '') : OFFICIAL) + 'version.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-    if (!j || !j.ver || verNum(j.ver) <= verNum(VER)) { UPDBLINK.off('bUpd'); return; }
+    const wv = j && (j.web || j.ver); /* Ver 0.85: 화면 판(web)과 앱 껍데기 판(ver)을 따로 → 화면만 바뀐 판은 apk 설치 없이 바뀜 */
+    if (!j || !wv || verNum(wv) <= verNum(VER)) { UPDBLINK.off('bUpd'); return; }
     /* Ver0.66: 새 판이 있으면 [⟳ 업데이트] 깜빡임 (만드는 중·적는 중이라 기다릴 때, 웹이 아닌 곳에서 저절로 못 바꿀 때 눈에 띄게) */
-    if (ctl || busyTyping()) { pendingUpd = j.ver; UPDBLINK.on('bUpd', j.ver, '지금 만드는 영상·적는 글이 끝나면 저절로 바뀝니다. 지금 바로 바꾸려면 이 단추를 누르세요.'); return; }
-    if (!LIVE && !APP) { UPDBLINK.on('bUpd', j.ver, '이 화면은 저절로 바꿀 수 없는 곳에서 열렸습니다. 이 단추를 누르면 새 판 주소로 엽니다.'); return; }
-    UPDBLINK.on('bUpd', j.ver); doUpdate(j.ver); }).catch(() => { }); }
+    if (ctl || busyTyping()) { pendingUpd = wv; UPDBLINK.on('bUpd', wv, '지금 만드는 영상·적는 글이 끝나면 저절로 바뀝니다. 지금 바로 바꾸려면 이 단추를 누르세요.'); return; }
+    if (!LIVE && !APP) { UPDBLINK.on('bUpd', wv, '이 화면은 저절로 바꿀 수 없는 곳에서 열렸습니다. 이 단추를 누르면 새 판 주소로 엽니다.'); return; }
+    UPDBLINK.on('bUpd', wv); doUpdate(wv); }).catch(() => { }); }
 /* 0.63 잠금(관리자 확인) 창의 비밀번호 칸은 적는 중으로 보지 않음 → 잠금 화면에서도 저절로 업데이트 */
 const busyTyping = () => { const a = document.activeElement; if (a && a.closest && a.closest('.alk-bg')) return false; return a && /INPUT|TEXTAREA/.test(a.tagName) && a.value; };
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingUpd && !ctl && !busyTyping()) doUpdate(pendingUpd); }, 800));
@@ -822,12 +823,12 @@ async function doUpdate(v) { if (ctl || freshUnsaved() || (window.PVEGAL && PVEG
 $('#bUpd').onclick = async () => { const b = $('#bUpd'); if (b.disabled) return; b.disabled = true; b.textContent = '⟳ 확인 중…'; job('새 판 확인', '새 판이 있는지 보는 중', 5);
   try { const r = await fetch((LIVE ? location.origin + location.pathname.replace(/[^\/]*$/, '') : OFFICIAL) + 'version.json?ts=' + Date.now(), { cache: 'no-store' }), j = r.ok ? await r.json() : null;
     if (!j || !j.ver) throw new Error('version');
-    const webNew = verNum(j.ver) > verNum(VER), shellV = APP && APP.ver ? String(APP.ver()) : '', shellNew = !!shellV && verNum(j.ver) > verNum(shellV);
+    const wv = j.web || j.ver, webNew = verNum(wv) > verNum(VER), shellV = APP && APP.ver ? String(APP.ver()) : '', shellNew = !!shellV && verNum(j.ver) > verNum(shellV);
     if (shellNew) { if (APP.updateNow) { try{window.ADMLOCK&&ADMLOCK.updPass&&ADMLOCK.updPass()}catch(e){} APP.updateNow(); toast('앱판 새 판 Ver ' + j.ver + '을 지금 받습니다. 위에 ① 받기 N% → ② 설치 N%가 보입니다.', 8000); }
       else toast('앱판 껍데기는 예전 판(Ver ' + shellV + ')이라 다음에 앱을 켤 때 저절로 새 판으로 바뀝니다. 화면은 지금 새 판으로 바꿉니다.', 9000); }
-    if (webNew) { if (ctl) { pendingUpd = j.ver; toast('새 판 Ver ' + j.ver + '이 있습니다. 지금 만드는 영상이 날아가지 않게, 다 만들면 바로 설치합니다.', 9000); }
-      else { idle(); doUpdate(j.ver); return; } }
-    if (webNew) UPDBLINK.on('bUpd', j.ver); else UPDBLINK.off('bUpd');
+    if (webNew) { if (ctl) { pendingUpd = wv; toast('새 판 Ver ' + wv + '이 있습니다. 지금 만드는 영상이 날아가지 않게, 다 만들면 바로 설치합니다.', 9000); }
+      else { idle(); doUpdate(wv); return; } }
+    if (webNew) UPDBLINK.on('bUpd', wv); else UPDBLINK.off('bUpd');
     if (!webNew && !shellNew) { job('새 판 확인', '최신판입니다', 100); toast('✔ 지금 쓰는 Ver ' + VER + '이 최신판입니다.', 6000); setTimeout(() => { if (JOB.name === '새 판 확인') idle(); }, 3000); }
     else if (!webNew && JOB.name === '새 판 확인') idle();
   } catch (e) { if (JOB.name === '새 판 확인') idle(); toast('새 판을 확인하지 못했습니다. 인터넷이 연결되어 있는지 확인해 주세요.', 7000); }
@@ -936,6 +937,8 @@ function micStart(field, btn) {
   r.onerror = e => {
     const m = { 'not-allowed': '마이크 사용이 막혀 있습니다. 주소창 옆 자물쇠 → 마이크 → 허용으로 바꿔 주세요.', 'service-not-allowed': '마이크 사용이 막혀 있습니다. 주소창 옆 자물쇠 → 마이크 → 허용으로 바꿔 주세요.', 'no-speech': '말씀이 들리지 않았습니다. 🎤 단추를 다시 눌러 주세요.', 'audio-capture': '마이크를 찾지 못했습니다.', network: '받아쓰기는 인터넷이 필요합니다. 연결을 확인해 주세요.' }[e.error];
     clearTimeout(wd); heard = true;
+    /* Ver 0.85 (아이폰): 홈 화면 아이콘으로 연 화면에서는 아이폰이 받아쓰기를 막는다 → 글자판 🎤로 안내 (안드로이드·PC는 그대로) */
+    if (IOS && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) { el.focus(); toast('아이폰은 이 화면에서 바로 받아쓰기를 막습니다. 글자판(키보드)의 🎤 마이크 단추를 눌러 말씀하세요. (사파리에서 열면 이 단추로도 됩니다)', 12000); return; }
     if (m) toast(m, 9000); else if (e.error !== 'aborted') { el.focus(); toast('받아쓰기가 멈췄습니다 (' + e.error + '). 글자판의 🎤 마이크 단추로 말해도 됩니다.', 9000); }
   };
   r.onend = () => { clearTimeout(wd);
