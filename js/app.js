@@ -81,6 +81,15 @@ fillSel('tone', TONES, (x, i) => i, x => x[0]);
 fillSel('vs', VSTYLES, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
 fillSel('lo', LOOKS, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
 fillSel('mu', MUSIC, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
+/* Ver 0.84 (대표님 지시): 음악 고를 때 빠르기·분위기 체크 단추 + AI가 알아서 고르기. 체크한 것만 목록에 남긴다 */
+function muFill() { const T = S[TAB], on = T.muF || [], sel = $('#mu'), cur = +T.mu; const ok = (m) => !on.length || MU_FILT.some(f => on.includes(f[0]) && f[2](m));
+  sel.innerHTML = MUSIC.map((m, i) => ok(m) ? '<option value="' + i + '">' + (i + 1) + '. ' + m[0] + ' (' + m[1] + ')</option>' : '').join('');
+  if (!ok(MUSIC[cur])) { const nw = MUSIC.map((m, i) => i).filter(i => i >= 50 && ok(MUSIC[i])), f = nw.length ? nw[0] : MUSIC.findIndex(ok); if (f >= 0) { T.mu = f; saveSet(); } } sel.value = String(T.mu);
+  document.querySelectorAll('#muQ label').forEach(l => { const c = l.querySelector('input'); c.checked = on.includes(c.dataset.f); l.classList.toggle('on', c.checked); }); }
+$('#muQ').insertAdjacentHTML('beforeend', MU_FILT.map(f => '<label><input type="checkbox" data-f="' + f[0] + '"> ' + f[1] + ' <small>' + MUSIC.filter(f[2]).length + '</small></label>').join(''));
+$('#muQ').addEventListener('change', e => { const k = e.target.dataset.f; if (!k) return; const T = S[TAB], on = new Set(T.muF || []); if (e.target.checked) on.add(k); else on.delete(k); T.muF = [...on]; saveSet(); muFill(); try { preview(); } catch (er) { } });
+$('#muAI').addEventListener('click', () => { const T = S[TAB], k = kindNow(TAB), K = KINDS[k], v = VSTYLES[+T.vs][1]; T.muF = []; T.mu = K && K.mu != null ? K.mu : v.mu; saveSet(); muFill(); try { preview(); } catch (er) { }
+  toast((SENSED[TAB] ? '고른 ' + (TAB === 'video' ? '동영상' : '사진') + '이 "' + K.n + '"(으)로 보여 ' : '아직 고른 것이 없어 지금 영상 스타일에 맞춰 ') + '음악 "' + MUSIC[T.mu][0] + '"을(를) 골랐습니다. 체크 단추로 바꾸셔도 됩니다.', 9000); });
 fillSel('cap', CAPS, (x, i) => i, (x, i) => (i + 1) + '. ' + x[0]);
 fillSel('use', USES, x => x.id, x => x.n);
 fillSel('kind', [['auto', '알아서 (사진·영상을 보고 알아봄)'], ...Object.entries(KINDS).map(([k, v]) => [k, v.n])], x => x[0], x => x[1]);
@@ -96,7 +105,7 @@ function slowChips() { const m = S.video.slowMode; document.querySelectorAll('#s
 function showTab() {
   $$('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
   $$('.v-only').forEach(e => e.classList.toggle('hide', TAB !== 'video')); $$('.p-only').forEach(e => e.classList.toggle('hide', TAB !== 'photo'));
-  const T = S[TAB]; for (const f of TAB_FIELDS) { const e = $('#' + f); if (e && T[f] != null) e.value = String(T[f]); } useWhy(); slowChips(); try { opSync(); ageSync(); } catch (e) { }
+  const T = S[TAB]; try { muFill(); } catch (e) { } for (const f of TAB_FIELDS) { const e = $('#' + f); if (e && T[f] != null) e.value = String(T[f]); } useWhy(); slowChips(); try { opSync(); ageSync(); } catch (e) { }
   $('#shop').value = SHARED.shop; $('#kw').value = SHARED.kw; $('#place').value = SHARED.place; $('#myName').value = SHARED.name;
   $('#pickT').textContent = TAB === 'video' ? '＋ 동영상 고르기 (여러 개)' : '＋ 사진 고르기 (여러 장)'; document.querySelectorAll('#srcPick .spN').forEach(e => e.textContent = TAB === 'video' ? '동영상' : '사진'); try { window.PVEGAL && PVEGAL.counts && PVEGAL.counts(TAB); } catch (e) { }
   $('#fileIn').accept = TAB === 'video' ? 'video/*' : 'image/*';
@@ -107,7 +116,7 @@ for (const f of TAB_FIELDS) { const e = $('#' + f); if (!e) continue; e.addEvent
   if (f === 'use') { applyUse(TAB, e.value); for (const g of ['q', 'ar', 'len', 'pout']) if ($('#' + g)) $('#' + g).value = String(S[TAB][g]); const u = USES.find(x => x.id === e.value); if (u && u.why) toast(u.n + '에 맞췄습니다. ' + u.why); }
   if (['q', 'ar', 'len', 'pout'].includes(f) && S[TAB].use !== 'custom') { const u = USES.find(x => x.id === S[TAB].use), pr = u && (TAB === 'video' ? u.v : u.p); if (pr && pr[f] != null && String(pr[f]) !== e.value) { S[TAB].use = 'custom'; $('#use').value = 'custom'; } }
   useWhy(); slowChips(); try { kindInfo(); } catch (x) { }
-  if (f === 'vs') { const v = VSTYLES[+e.value][1]; S[TAB].mu = v.mu; S[TAB].lo = v.lo; S[TAB].cap = v.ca; $("#mu").value = v.mu; $("#lo").value = v.lo; $("#cap").value = v.ca; toast('어울리는 음악·화질 스타일·문구 스타일도 함께 골랐습니다. 따로 바꿔도 됩니다.'); }
+  if (f === 'vs') { const v = VSTYLES[+e.value][1]; S[TAB].mu = v.mu; S[TAB].lo = v.lo; S[TAB].cap = v.ca; S[TAB].muF = []; try { muFill(); } catch (er) { } $("#mu").value = v.mu; $("#lo").value = v.lo; $("#cap").value = v.ca; toast('어울리는 음악·화질 스타일·문구 스타일도 함께 골랐습니다. 따로 바꿔도 됩니다.'); }
   saveSet(); preview(); }); }
 /* Ver0.47 (지시 47): 만들기 단추 바로 위 "⏱ 올릴 영상 길이" = ④ 완성 길이와 같은 값 */
 $('#len2').innerHTML = $('#len').innerHTML;
@@ -987,7 +996,7 @@ function kindInfo() { const e = $('#kindNote'); if (!e) return; const T = S[TAB]
   e.textContent = (T.kind === 'auto' ? (SENSED[TAB] ? '알아본 내용: ' + K.n + (SENSED[TAB].words.length ? ' (' + SENSED[TAB].words.join(', ') + ')' : '') + '. ' : '사진·영상을 고르면 무엇인지 알아보고 맞춰 드립니다. ') : '고른 내용: ' + K.n + '. ') + (T.pro === '1' ? K.why : ''); }
 function applyKind(tab, k, quiet) { const K = KINDS[k], T = S[tab], v = VSTYLES[K.vs][1];
   T.vs = K.vs; T.mu = K.mu != null ? K.mu : v.mu; T.lo = K.lo != null ? K.lo : v.lo; T.cap = K.cap != null ? K.cap : v.cap; saveSet();
-  if (tab === TAB) for (const f of ['vs', 'mu', 'lo', 'cap']) $('#' + f).value = String(T[f]);
+  T.muF = []; if (tab === TAB) { try { muFill(); } catch (e) { } for (const f of ['vs', 'mu', 'lo', 'cap']) $('#' + f).value = String(T[f]); }
   const sw = SENSED[tab] ? SENSED[tab].words : [], kws = [...new Set([...sw, ...K.kw])].slice(0, 4);
   if (!SHARED.kw.trim() && kws.length) { SHARED.kw = kws.join(', '); $('#kw').value = SHARED.kw; saveSet(); }
   kindInfo(); preview();
