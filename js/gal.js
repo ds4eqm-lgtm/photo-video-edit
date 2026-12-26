@@ -97,7 +97,7 @@
     let ok = false; try { ok = APPX.galPerm() === 'ok'; } catch (e) { }
     if (!ok) { SP.innerHTML = '<button type="button" class="sp1" data-perm="1"><span>📁 모바일 폰의 앨범 불러오기 (처음 한 번 허락)</span></button>'; return; }
     const L = G.albums(kind); SP._L = L;
-    SP.innerHTML = L.length ? L.map((a, i) => '<button type="button" class="alb' + (i ? '' : ' sp1') + '" data-i="' + i + '"><img loading="lazy" src="' + BASE + '__m/thumb/' + kind + '/' + a.t + '" alt=""><span><b>' + (i + 1) + '. ' + esc(a.title) + '</b>' + (a.dup ? '<em>' + esc(a.p) + '</em>' : '') + '</span><small>' + Number(a.c).toLocaleString() + unit + '</small></button>').join('')
+    SP.innerHTML = L.length ? L.map((a, i) => '<button type="button" class="alb' + (i ? '' : ' sp1') + '" data-i="' + i + '">' + (a.t ? '<img loading="lazy" src="' + BASE + '__m/thumb/' + kind + '/' + a.t + '" alt="">' : '<img alt="">') + '<span><b>' + (i + 1) + '. ' + esc(a.title) + '</b>' + (a.dup ? '<em>' + esc(a.p) + '</em>' : '') + '</span><small>' + Number(a.c).toLocaleString() + unit + '</small></button>').join('')
       : '<div class="note">이 모바일 폰에는 ' + noun + '이 있는 앨범이 없습니다.</div>'; };
   if (SP) { SP.style.display = ''; if (PL) PL.style.display = 'none';
     SP.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const tab = (document.querySelector('.tabs .on') || {}).dataset.tab || 'video';
