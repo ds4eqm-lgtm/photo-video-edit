@@ -98,7 +98,7 @@ function showTab() {
   $$('.v-only').forEach(e => e.classList.toggle('hide', TAB !== 'video')); $$('.p-only').forEach(e => e.classList.toggle('hide', TAB !== 'photo'));
   const T = S[TAB]; for (const f of TAB_FIELDS) { const e = $('#' + f); if (e && T[f] != null) e.value = String(T[f]); } useWhy(); slowChips(); try { opSync(); ageSync(); } catch (e) { }
   $('#shop').value = SHARED.shop; $('#kw').value = SHARED.kw; $('#place').value = SHARED.place; $('#myName').value = SHARED.name;
-  $('#pickT').textContent = TAB === 'video' ? '＋ 동영상 고르기 (여러 개)' : '＋ 사진 고르기 (여러 장)';
+  $('#pickT').textContent = TAB === 'video' ? '＋ 동영상 고르기 (여러 개)' : '＋ 사진 고르기 (여러 장)'; document.querySelectorAll('#srcPick .spN').forEach(e => e.textContent = TAB === 'video' ? '동영상' : '사진'); try { window.PVEGAL && PVEGAL.counts && PVEGAL.counts(TAB); } catch (e) { }
   $('#fileIn').accept = TAB === 'video' ? 'video/*' : 'image/*';
   $('#len2').value = String(S.video.len); drawItems(); showResult(); preview();
   try { history.replaceState(null, '', location.pathname + location.search + '#' + TAB); } catch (e) { }

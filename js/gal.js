@@ -82,6 +82,14 @@
     idle(); toast(w + ' ' + (N - bad) + '개를 넣었습니다.' + (bad ? ' ' + bad + '개는 지워졌거나 열 수 없어 뺐습니다.' : '') + ' 원본은 그대로입니다.', 9000);
   }
   function close(msg) { if (!el) return; el.remove(); el = null; G.open = false; if (msg && G.S.sel.length) toast('고른 ' + G.S.sel.length + (G.kind === 'video' ? '개' : '장') + '은 그대로 있습니다. 다시 [＋ 고르기]를 누르면 이어서 고릅니다.', 8000); }
+  /* Ver 0.82: 첫 화면 단추 1~4 (카메라·다운로드·카카오톡·스크린샷). 누르면 그곳만 체크하고 바로 연다. 골라 둔 것은 그대로 */
+  const SP = document.getElementById('srcPick'), PL = document.getElementById('pickL');
+  if (SP) { SP.style.display = ''; if (PL) PL.style.display = 'none';
+    SP.addEventListener('click', e => { const b = e.target.closest('button[data-src]'); if (!b) return; const tab = window.PVE && PVE.TAB ? PVE.TAB : (document.querySelector('.tabs .on') || {}).dataset.tab || 'video';
+      try { localStorage.setItem('pveGalSrc_' + (tab === 'video' ? 'video' : 'image'), JSON.stringify([b.dataset.src])); } catch (er) { } G.show(tab); }); }
+  G.counts = function (tab) { if (!SP) return; const kind = tab === 'video' ? 'video' : 'image', unit = tab === 'video' ? '개' : '장';
+    SP.querySelectorAll('button[data-src]').forEach(b => { let n = 0; try { n = APPX.galPerm() === 'ok' ? APPX.galCount(kind, '__src:' + b.dataset.src) : -1; } catch (e) { n = -1; } let s = b.querySelector('small'); if (!s) { s = document.createElement('small'); b.appendChild(s); } s.textContent = n >= 0 ? n.toLocaleString() + unit : ''; }); };
+  setTimeout(() => { try { G.counts(window.PVE && PVE.TAB || 'video'); } catch (e) { } }, 300);
   G.show = function (tab) { G.tab = tab; G.kind = tab === 'video' ? 'video' : 'image'; G.S = st(G.kind); G.set = new Set(G.S.sel);
     if (APPX.galPerm() !== 'ok') { G.pend = tab; toast('모바일 폰의 사진·동영상을 앱 안에서 보여 드리려면 한 번만 허락이 필요합니다. 뜨는 창에서 [허용]을 눌러 주세요. 사진은 밖으로 보내지 않습니다.', 10000); APPX.galAsk(); return; }
     G.open = true; build(); };
