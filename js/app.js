@@ -60,13 +60,14 @@ function idle() { JOB.name = ''; JOB.stage = ''; JOB.pct = 0; JOB.next = ''; dra
 /* ---------- 상태 ---------- */
 const DEF = {
   video: { tone: 0, q: 'np', ar: '9:16', fit: 'blur', vs: 0, lo: 2, mu: 18, cap: 8, mvol: '0.7', len: 'auto', osnd: '0.35', thumbAt: 'auto', slowMode: 'ai', slowLen: '1', slowRate: '0.33', seed: 1, use: 'custom', beat: '1', hl: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all', still: '1' },
-  photo: { tone: 0, q: 'np', ar: 'orig', fit: 'blur', vs: 2, lo: 9, mu: 0, cap: 4, mvol: '0.7', per: '3', kb: 'ai', pout: 'both', wm: '1', seed: 1, use: 'custom', beat: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all' },
+  photo: { tone: 0, q: 'np', ar: 'orig', fit: 'blur', vs: 2, lo: 9, mu: 0, cap: 4, mvol: '0.7', per: '3', kb: 'full', pout: 'both', wm: '1', seed: 1, use: 'custom', beat: '1', kind: 'auto', pro: '1', open: '1', openCuts: '111', age: 'all' },
 };
 let S = ld('set', null) || {}; for (const k of ['video', 'photo']) S[k] = Object.assign({}, DEF[k], S[k] || {});
 function applyUse(tab, id) { const u = USES.find(x => x.id === id); if (!u) return; S[tab].use = id; const pr = tab === 'video' ? u.v : u.p; if (pr) Object.assign(S[tab], pr); }
 { const sv0 = ld('set', null) || {}; for (const k of ['video', 'photo']) if (!sv0[k]) applyUse(k, 'place'); }
 { const sv0 = ld('set', null) || {}; if (sv0.video && !sv0.video.v10 && S.video.slowMode === 'off') S.video.slowMode = 'each'; S.video.v10 = 1; } // 0.10: 슬로우 모션을 기본으로 켬 (한 번만) // 처음 쓰는 분은 네이버 플레이스에 맞춰 시작, 전에 쓰던 분은 고른 그대로(직접 고르기)
 { const sv0 = ld('set', null) || {}; if (!S.video.v36) { if (S.video.slowMode === 'each') S.video.slowMode = 'ai'; if (S.photo.kb === 'normal') S.photo.kb = 'ai'; S.video.v36 = 1; } } // 0.36 (지시 36): 자동 선택은 AI가 영상 전체를 보고 (한 번만 바꿈)
+{ if (!S.photo.v75) { S.photo.kb = 'full'; S.photo.v75 = 1; } } // 0.75 (대표님 지시): 사진은 화면 가득 + 넘어가기만을 처음 값으로 (한 번만, 다시 고르면 그대로)
 let SHARED = Object.assign({ shop: '', kw: '', place: '', name: '', capAt: '111', capAuto: '1' }, ld('shared', {}));
 let TAB = (location.hash || '').replace('#', '') === 'photo' || new URLSearchParams(location.search).get('app') === 'photo' ? 'photo' : 'video';
 const ITEMS = { video: [], photo: [] };
@@ -235,7 +236,17 @@ function photoScore(it) { try { const c = mkCanvas(64, 64), g = c.getContext('2d
   for (let i = 0; i < 4096; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); L[i] = r * .3 + gg * .59 + b * .11; br += L[i]; sat += mx ? (mx - mn) / mx : 0; }
   for (let y = 0; y < 64; y++) for (let x = 1; x < 64; x++) sh += Math.abs(L[y * 64 + x] - L[y * 64 + x - 1]);
   br /= 4096; sat /= 4096; sh /= 4096; const dark = br < 50 ? (50 - br) / 50 : 0, blown = br > 225 ? (br - 225) / 30 : 0;
-  it.ps = { br, sat, sh, s: Math.min(1, sh / 18) * .55 + sat * .45 - dark * .5 - blown * .3 }; } catch (e) { it.ps = null; } }
+  it.ps = { br, sat, sh, s: Math.min(1, sh / 18) * .55 + sat * .45 - dark * .5 - blown * .3 }; } catch (e) { it.ps = null; }
+  try { it.focus = photoFocus(it.el, it.sw, it.sh); } catch (e) { } }
+/* Ver 0.75: 화면 가득 채울 때 어디를 기준으로 자를지 (사람 얼굴·피부색 > 또렷한 곳). 0~1 좌표. 사진은 읽기만 한다 */
+function photoFocus(el, sw, sh) { const w = 64, h = Math.max(8, Math.round(64 * sh / sw)), c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(el, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, L = new Float32Array(w * h); let sx = 0, sy = 0, sw2 = 0, kx = 0, ky = 0, kw = 0;
+  for (let i = 0; i < w * h; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2]; L[i] = r * .3 + gg * .59 + b * .11;
+    const cb = 128 - .1687 * r - .3313 * gg + .5 * b, cr = 128 + .5 * r - .4187 * gg - .0813 * b; if (cb > 77 && cb < 127 && cr > 137 && cr < 173 && L[i] > 60) { const x = i % w, y = (i / w) | 0; kx += x; ky += y; kw++; } }
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, e = Math.abs(L[i + 1] - L[i - 1]) + Math.abs(L[i + w] - L[i - w]), q = e * e; sx += x * q; sy += y * q; sw2 += q; }
+  const skin = kw / (w * h); let fx = sw2 ? sx / sw2 / w : .5, fy = sw2 ? sy / sw2 / h : .5;
+  if (skin > .015 && skin < .6) { fx = kx / kw / w * .75 + fx * .25; fy = ky / kw / h * .75 + fy * .25; fy = Math.max(0, fy - .05); } /* 사람(피부색)이 있으면 그쪽, 얼굴이 위에 있도록 조금 위로 */
+  return { x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)), person: skin > .015 && skin < .6 }; }
 function aiSlowWin(it, Ls) { const sc = it.sc, d = it.dur || 0; if (!sc || sc.length < 3 || !(d > Ls * 1.2)) return null;
   const mM = Math.max(1e-6, ...sc.map(x => x.mo)), sM = Math.max(1e-6, ...sc.map(x => x.sh)); let best = null;
   for (let t = Ls / 2; t <= d - Ls / 2 + 1e-6; t += Math.max(.1, d / 60)) { let s = 0, n = 0;
@@ -396,8 +407,8 @@ function photoStyle(st, T, tab) { if (tab !== 'photo' || T.beat !== '1') return 
 function planPhotos(items, T, W, H) {
   const VS = VSTYLES[+T.vs][1], per = +T.per || 3, /* Ver 0.74: 고른 초를 그대로 지킨다 (1초면 1초). 박자는 음악 빠르기를 사진 초에 맞춰 맞춘다(photoBpm) */ amp = T.kb === 'none' ? 0 : T.kb === 'vslow' ? .03 : T.kb === 'slow' ? .06 : T.kb === 'ai' ? .1 : .12;
   let hero = {}; if (T.kb === 'ai') { const ss = items.map(it => it.ps ? it.ps.s : 0), srt = ss.slice().sort((a, b) => b - a), k = Math.max(1, Math.round(items.length * .3)); if (items.some(it => it.ps)) items.forEach((it, i) => { if (ss[i] >= srt[k - 1]) hero[i] = 1; }); }
-  const segs = items.map((it, i) => { const h = hero[i], a = h ? .035 : amp, dd = h && per >= 3 ? per * 1.6 : per; /* 1~2초처럼 빠르게 고르면 좋은 사진도 고른 초 그대로 */ return { kind: 'image', el: it.el, sw: it.sw, sh: it.sh, start: 0, src: dd, rate: 1, dur: dd, clip: i, hero: !!h,
-    kb: { z0: i % 2 ? 1 + a : 1, z1: i % 2 ? 1 : 1 + a, px: a ? (i % 3 - 1) * .6 : 0, py: a ? ((i + 1) % 3 - 1) * .4 : 0 } }; });
+  const segs = items.map((it, i) => { const h = hero[i], a = T.kb === 'full' ? 0 : h ? .035 : amp, dd = h && per >= 3 ? per * 1.6 : per; /* 1~2초처럼 빠르게 고르면 좋은 사진도 고른 초 그대로 */ return { kind: 'image', el: it.el, sw: it.sw, sh: it.sh, start: 0, src: dd, rate: 1, dur: dd, clip: i, hero: !!h,
+    kb: { z0: i % 2 ? 1 + a : 1, z1: i % 2 ? 1 : 1 + a, px: a ? (i % 3 - 1) * .6 : 0, py: a ? ((i + 1) % 3 - 1) * .4 : 0 }, full: T.kb === 'full', focus: it.focus || null }; });
   return finishPlan(segs, VS, W, H, T);
 }
 /* 색감 맞춤 오프닝 컷 (Ver0.19~0.20, 지시 19·20): 체크한 컷만 맨 앞에 넣는다 (컷 하나 0.9초) */

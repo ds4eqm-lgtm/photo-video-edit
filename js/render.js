@@ -211,6 +211,12 @@ function blendSrc(s) { const v = s.el; if (!v || !(s.rate < .3) || v.readyState 
   const now = performance.now(), ct = v._fbcb && now - (v._fbAt || 0) < 200 ? v._fbn : 'c' + v.currentTime, ag = o.a.getContext('2d'), bg = o.b.getContext('2d');
   if (ct !== o.t) { const jump = o.t < 0 || Math.abs(v.currentTime - (o.ct || 0)) > .4; o.ct = v.currentTime; try { if (jump) { bg.drawImage(v, 0, 0, w, h); ag.drawImage(o.b, 0, 0); o.iv = 0; } else { ag.drawImage(o.b, 0, 0); bg.drawImage(v, 0, 0, w, h); const d = now - o.at; o.iv = o.iv ? o.iv * .6 + d * .4 : d; } } catch (e) { return v; } o.t = ct; o.at = now; }
   const f = o.iv ? Math.min(1, (now - o.at) / Math.max(16, o.iv)) : 1, g = o.out.getContext('2d'); g.globalAlpha = 1; g.drawImage(o.a, 0, 0); g.globalAlpha = f; g.drawImage(o.b, 0, 0); g.globalAlpha = 1; return o.out; }
+/* Ver 0.75 (대표님 지시): 사진을 화면 가득(풀샷) 채우고 움직이거나 줄어들지 않는다. 남는 부분은 얼굴·사람·또렷한 곳(focus)을 가운데에 두고 자른다.
+   사진의 70% 넘게 잘려야 하면(파노라마처럼 아주 긴 사진) 사진 전체를 같은 사진의 흐린 배경 위에 그대로 보여 준다(얼굴이 잘리지 않게). */
+function drawFull(g, src, sw, sh, W, H, f) { if (!sw || !sh) return; const s = Math.max(W / sw, H / sh), w = sw * s, h = sh * s, keep = (W * H) / (w * h);
+  if (keep < .3) { drawMediaBase(g, src, sw, sh, W, H, 'blur', 1, 0, 0); return; }
+  const fx = f ? f.x : .5, fy = f ? f.y : .5, x = clamp(W / 2 - fx * w, W - w, 0), y = clamp(H / 2 - fy * h, H - h, 0);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; try { g.drawImage(src, x, y, w, h); } catch (e) { } }
 function makeFrameDrawer(plan, opt) {
   const { W, H } = plan, cur = mkCanvas(W, H), base = mkCanvas(W, H), snap = mkCanvas(W, H);
   const cg = cur.getContext('2d'), bg = base.getContext('2d'), sg = snap.getContext('2d');
@@ -226,6 +232,7 @@ function makeFrameDrawer(plan, opt) {
       const fill = opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1; // 모양이 다르면 크게 채워서 흐린 띠를 줄임
       drawMedia(cg, blendSrc(s), s.sw, s.sh, W, H, opt.fit, z * fill, dx, 0); }
     else if (s.kind === 'video') drawMedia(cg, blendSrc(s), s.sw, s.sh, W, H, opt.fit);
+    else if (s.full) drawFull(cg, s.el, s.sw, s.sh, W, H, s.focus);
     else { const p = clamp(local / Math.max(.1, s.dur), 0, 1), fill = PRO && opt.fit === 'blur' ? Math.min(Math.max(W / s.sw, H / s.sh) / Math.min(W / s.sw, H / s.sh), 1.75) : 1, z = (s.kb.z0 + (s.kb.z1 - s.kb.z0) * p) * fill; drawMedia(cg, s.el, s.sw, s.sh, W, H, opt.fit, z, s.kb.px * (p - .5) * 2, s.kb.py * (p - .5) * 2); }
     if (s.rate < 1 && s.kind === 'video') { bg.globalAlpha = .6; bg.drawImage(cur, 0, 0); bg.globalAlpha = 1; } else bg.drawImage(cur, 0, 0);
   }
@@ -243,7 +250,7 @@ function makeFrameDrawer(plan, opt) {
     mediaFrame(s, local, si);
     g.filter = allF; g.drawImage(base, 0, 0);
     // 장면 바뀜
-    const tr = VS.tr || 'fade', TD = tr === 'black' ? .7 : tr === 'cut' ? 0 : tr === 'whip' ? .3 : .45, p = TD ? clamp((t - trStart) / TD, 0, 1) : 1;
+    const tr0 = VS.tr || 'fade', tr = tr0 === 'zoom' && s.full ? 'fade' : tr0, /* 0.75: 화면 가득일 때는 줄어드는 넘어가기(zoom) 대신 겹쳐 넘어가기 */ TD = tr === 'black' ? .7 : tr === 'cut' ? 0 : tr === 'whip' ? .3 : .45, p = TD ? clamp((t - trStart) / TD, 0, 1) : 1;
     if (p < 1 && (si > 0 || intro)) {
       if (tr === 'fade' || tr === 'zoom') { if (tr === 'zoom') { const z = 1.18 - .18 * easeOut(p); g.save(); g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); g.drawImage(base, 0, 0); g.restore(); } g.globalAlpha = 1 - p; g.drawImage(snap, 0, 0); g.globalAlpha = 1; }
       else if (tr === 'black') { if (p < .5) { g.drawImage(snap, 0, 0); g.fillStyle = 'rgba(0,0,0,' + (p * 2) + ')'; } else g.fillStyle = 'rgba(0,0,0,' + ((1 - p) * 2) + ')'; g.fillRect(0, 0, W, H); }
